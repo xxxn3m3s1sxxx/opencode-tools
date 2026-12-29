@@ -36,6 +36,7 @@ def _run_tool(tool: str, args: list[str], root: str, timeout: int = 120) -> dict
             errors="replace",
             timeout=timeout,
             cwd=root,
+            check=False,
         )
         elapsed = round(time.time() - start, 2)
         return {
@@ -67,7 +68,7 @@ def _run_tools_parallel(tool_specs: list[tuple[str, list[str], str, int]]) -> li
         for future in concurrent.futures.as_completed(futures):
             try:
                 results.append(future.result())
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 tool_name = futures[future]
                 results.append(
                     {

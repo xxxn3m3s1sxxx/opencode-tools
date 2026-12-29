@@ -148,50 +148,55 @@ class TestFormatLog(unittest.TestCase):
 class TestCLI(unittest.TestCase):
     def setUp(self):
         self.tmpdir = tempfile.mkdtemp()
-        subprocess.run(["git", "init"], cwd=self.tmpdir, capture_output=True, text=True, timeout=10)
+        subprocess.run(["git", "init"], cwd=self.tmpdir, capture_output=True, text=True, timeout=10, check=False)
         subprocess.run(
             ["git", "config", "user.email", "test@test.com"],
             cwd=self.tmpdir,
             capture_output=True,
             text=True,
             timeout=10,
-        )
+        check=False,
+    )
         subprocess.run(
-            ["git", "config", "user.name", "Tester"], cwd=self.tmpdir, capture_output=True, text=True, timeout=10
-        )
+            ["git", "config", "user.name", "Tester"], cwd=self.tmpdir, capture_output=True, text=True, timeout=10,
+        check=False,
+    )
         # Make initial commit
         with open(os.path.join(self.tmpdir, "readme.md"), "w") as f:
             f.write("# test")
-        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10)
+        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10, check=False)
         subprocess.run(
             ["git", "commit", "-m", "chore: initial commit"],
             cwd=self.tmpdir,
             capture_output=True,
             text=True,
             timeout=10,
-        )
+        check=False,
+    )
         # Make feature commit
         with open(os.path.join(self.tmpdir, "main.py"), "w") as f:
             f.write('print("hello")')
-        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10)
+        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10, check=False)
         subprocess.run(
             ["git", "commit", "-m", "feat: add main script"],
             cwd=self.tmpdir,
             capture_output=True,
             text=True,
             timeout=10,
-        )
+        check=False,
+    )
         # Make fix commit
         with open(os.path.join(self.tmpdir, "main.py"), "w") as f:
             f.write('print("hello world")')
-        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10)
+        subprocess.run(["git", "add", "."], cwd=self.tmpdir, capture_output=True, text=True, timeout=10, check=False)
         subprocess.run(
             ["git", "commit", "-m", "fix: handle edge case"],
             cwd=self.tmpdir,
             capture_output=True,
             text=True,
             timeout=10,
-        )
+        check=False,
+    )
 
     def tearDown(self):
         import shutil
@@ -249,7 +254,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("0.5.3", out)
 
     def test_help(self):
-        code, out = self._run(["--help"])
+        _code, out = self._run(["--help"])
         self.assertIn("changelog", out.lower())
 
 

@@ -21,13 +21,13 @@ import sys
 from typing import Any
 
 from common import (
-    VERSION,
     PY_SOURCE_EXTS,
     TS_SOURCE_EXTS,
-    _walk_files,
+    VERSION,
     _read_file,
-    reconfigure_stdout_stderr,
     _safe_relpath,
+    _walk_files,
+    reconfigure_stdout_stderr,
 )
 
 reconfigure_stdout_stderr()
@@ -67,19 +67,18 @@ def _find_ast_references(tree: ast.AST, symbol: str, source_lines: list[str]) ->
                     "kind": "definition" if isinstance(node.ctx, ast.Store) else "reference",
                 }
             )
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if node.name == symbol:
-                line = source_lines[node.lineno - 1] if node.lineno <= len(source_lines) else ""
-                col = _find_name_in_line(line, node.col_offset, symbol)
-                if col is not None:
-                    refs.append(
-                        {
-                            "lineno": node.lineno,
-                            "col_offset": col,
-                            "end_col_offset": col + len(symbol),
-                            "kind": "definition",
-                        }
-                    )
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == symbol:
+            line = source_lines[node.lineno - 1] if node.lineno <= len(source_lines) else ""
+            col = _find_name_in_line(line, node.col_offset, symbol)
+            if col is not None:
+                refs.append(
+                    {
+                        "lineno": node.lineno,
+                        "col_offset": col,
+                        "end_col_offset": col + len(symbol),
+                        "kind": "definition",
+                    }
+                )
         if isinstance(node, ast.alias):
             parts = node.name.split(".")
             local_name = node.asname or parts[-1]
@@ -436,7 +435,7 @@ def main() -> int:
             "dry_run": dry_run,
             "occurrences": len(all_occurs),
             "files_changed": len(changed_files) if not dry_run else 0,
-            "files": changed_files if not dry_run else list(set(o["file"] for o in all_occurs)),
+            "files": changed_files if not dry_run else list({o["file"] for o in all_occurs}),
             "details": [
                 {
                     "file": _safe_relpath(o["file"], root),
@@ -450,7 +449,7 @@ def main() -> int:
         print(json.dumps(result, indent=2))
     else:
         mode = "dry-run" if dry_run else "renamed"
-        file_count = len(set(o["file"] for o in all_occurs))
+        file_count = len({o["file"] for o in all_occurs})
         print(f"{mode} `{old_name}` -> `{new_name}` ({len(all_occurs)} occurrences in {file_count} files):")
         print()
         # Group by file

@@ -131,7 +131,8 @@ def test_bat_local_mode():
             encoding="utf-8",
             errors="replace",
             timeout=60,
-        )
+        check=False,
+    )
         # 404 warnings from placeholder repo are expected — files copy locally OK
 
 
@@ -161,7 +162,8 @@ def test_bat_local_copies_plugins():
             encoding="utf-8",
             errors="replace",
             timeout=60,
-        )
+        check=False,
+    )
 
         for fn in EXPECTED_TS:
             check(f"bat local .ts plugin: {fn}", os.path.exists(os.path.join(opcode_dir, "plugins", fn)))
@@ -219,6 +221,7 @@ def test_ps1_offline_mode():
             encoding="utf-8",
             errors="replace",
             timeout=60,
+            check=False,
         )
 
         for fn in EXPECTED_TS:
@@ -261,7 +264,8 @@ def test_bat_config_dir_precedence():
             encoding="utf-8",
             errors="replace",
             timeout=60,
-        )
+        check=False,
+    )
 
         check("bat XDG_CONFIG_HOME takes precedence", os.path.exists(os.path.join(opcode_dir_xdg, "plugins")))
 
@@ -297,6 +301,7 @@ def test_ps1_config_dir_precedence():
             encoding="utf-8",
             errors="replace",
             timeout=60,
+            check=False,
         )
 
         check("ps1 XDG_CONFIG_HOME takes precedence", os.path.exists(os.path.join(opcode_dir_xdg, "plugins")))
@@ -332,7 +337,8 @@ def test_bat_skip_existing_engine():
             encoding="utf-8",
             errors="replace",
             timeout=60,
-        )
+        check=False,
+    )
 
         with open(engine_path) as f:
             content = f.read()

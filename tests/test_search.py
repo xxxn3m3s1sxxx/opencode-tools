@@ -8,8 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from search import main, _match_glob
-
+from search import _match_glob, main
 
 TEST_FILES = {
     "main.py": """\
@@ -96,11 +95,11 @@ class TestSearch(unittest.TestCase):
         self.assertIn("match", out.lower())
 
     def test_nonexistent_path(self):
-        code, out = _run(["foo", "/nonexistent/path"])
+        code, _out = _run(["foo", "/nonexistent/path"])
         self.assertEqual(code, 1)
 
     def test_no_matches(self):
-        code, out = _run(["XYZZYX_NONEXISTENT_12345", self.tmpdir])
+        code, _out = _run(["XYZZYX_NONEXISTENT_12345", self.tmpdir])
         self.assertEqual(code, 1)
 
     def test_json(self):
@@ -128,7 +127,7 @@ class TestSearch(unittest.TestCase):
         self.assertIn("main.py", out)
 
     def test_help(self):
-        code, out = _run(["--help"])
+        _code, out = _run(["--help"])
         self.assertIn("search", out.lower())
 
     def test_version(self):
@@ -137,11 +136,11 @@ class TestSearch(unittest.TestCase):
         self.assertIn("0.5.3", out)
 
     def test_unknown_flag(self):
-        code, out = _run(["--bogus"])
+        code, _out = _run(["--bogus"])
         self.assertEqual(code, 1)
 
     def test_no_args(self):
-        code, out = _run([])
+        code, _out = _run([])
         self.assertEqual(code, 1)
 
 

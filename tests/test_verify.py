@@ -9,15 +9,15 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 from verify import (
-    _read_file,
     _checksum,
-    _find_line,
     _count_matches,
-    cmd_summary,
-    cmd_context,
+    _find_line,
+    _read_file,
     cmd_contains,
+    cmd_context,
     cmd_line_check,
     cmd_replace_verify,
+    cmd_summary,
     format_pretty,
     main,
 )
@@ -45,7 +45,7 @@ def _run(args):
 
 class TestReadFile(unittest.TestCase):
     def test_read_existing(self):
-        tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("hello\nworld\n")
         tmp.close()
         try:
@@ -56,11 +56,11 @@ class TestReadFile(unittest.TestCase):
             os.unlink(tmp.name)
 
     def test_read_missing(self):
-        lines, raw = _read_file("/nonexistent/file")
+        lines, _raw = _read_file("/nonexistent/file")
         self.assertIsNone(lines)
 
     def test_read_empty(self):
-        tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("")
         tmp.close()
         try:
@@ -115,7 +115,7 @@ class TestCountMatches(unittest.TestCase):
 
 class TestCmdSummary(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("line1\nline2\nline3\n")
         self.tmp.close()
         self.lines, self.raw = _read_file(self.tmp.name)
@@ -272,7 +272,7 @@ class TestCLI(unittest.TestCase):
     """Test CLI argument parsing."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("line one\nline two\nline three\n")
         self.tmp.close()
         self.path = self.tmp.name
@@ -292,7 +292,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("[OK]", out)
 
     def test_not_contains(self):
-        code, out = _run([self.path, "--not", "nonexistent"])
+        code, _out = _run([self.path, "--not", "nonexistent"])
         self.assertEqual(code, 0)
 
     def test_not_contains_fails(self):
@@ -301,7 +301,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("[FAIL]", out)
 
     def test_line_check(self):
-        code, out = _run([f"{self.path}:2", "line two"])
+        code, _out = _run([f"{self.path}:2", "line two"])
         self.assertEqual(code, 0)
 
     def test_line_check_fails(self):
@@ -338,7 +338,7 @@ class TestCLI(unittest.TestCase):
         self.assertNotIn("[ERROR]", out)
 
     def test_diff_unknown_flag(self):
-        code, out = _run([self.path, "--bogus_flag_x"])
+        code, _out = _run([self.path, "--bogus_flag_x"])
         self.assertEqual(code, 1)
 
 

@@ -17,7 +17,7 @@ import re
 import sys
 from typing import Any
 
-from common import VERSION, EXCLUDE_DIRS, reconfigure_stdout_stderr
+from common import EXCLUDE_DIRS, VERSION, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 

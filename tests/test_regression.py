@@ -5,11 +5,11 @@ Each test targets a specific bug from the 19-fix session.
 Ordered so side-effects can't corrupt later tests.
 """
 
-import os
-import sys
-import subprocess
-import tempfile
 import json
+import os
+import subprocess
+import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
@@ -35,6 +35,7 @@ def _run(*args, input_text=None):
         env=env,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     _LAST_RUN = r
     return r
@@ -45,7 +46,7 @@ def _run_tool(name, *args):
 
 
 def check(desc, cond):
-    global PASS, FAIL, _LAST_RUN
+    global PASS, FAIL
     if cond:
         print(f"  [OK] {desc}")
         PASS += 1
@@ -260,7 +261,6 @@ def test_hashline_parse_args():
 
 # ============================================================
 def main():
-    global PASS, FAIL
     print("\n  Bug-Hunt Regression Tests (19 fixes)")
     print(f"  {'=' * 40}")
     tests = [

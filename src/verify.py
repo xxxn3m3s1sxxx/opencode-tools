@@ -27,7 +27,6 @@ import json
 import re
 import subprocess
 import sys
-
 from typing import Any
 
 from common import VERSION, reconfigure_stdout_stderr
@@ -119,14 +118,16 @@ def cmd_diff(filepath: str, staged: bool = False, context_lines: int = 3) -> dic
     """Show git diff for a file."""
     try:
         # Check if file is git-tracked
-        ls = subprocess.run(["git", "ls-files", "--error-unmatch", filepath], capture_output=True, timeout=5)
+        ls = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", filepath], capture_output=True, timeout=5, check=False
+        )
         if ls.returncode != 0:
             return {"status": "ok", "check": "diff", "file": filepath, "diff": "(not a git repo or file not tracked)"}
         cmd = ["git", "diff"]
         if staged:
             cmd.append("--cached")
         cmd.extend(["--", filepath])
-        result = subprocess.run(cmd, capture_output=True, timeout=10)
+        result = subprocess.run(cmd, capture_output=True, timeout=10, check=False)
         stdout = result.stdout.decode("utf-8", errors="replace")
         stderr = result.stderr.decode("utf-8", errors="replace")
         if result.returncode != 0:

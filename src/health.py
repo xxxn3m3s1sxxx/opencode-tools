@@ -49,7 +49,14 @@ EXCLUDE_DIRS = {
 def _run_cmd(cmd: list[str], cwd: str, timeout: int = 120) -> tuple[str, str, int]:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=cwd
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            cwd=cwd,
+            check=False,
         )
         return r.stdout, r.stderr, r.returncode
     except FileNotFoundError:
@@ -119,7 +126,7 @@ def _run_mypy(root: str, quick: bool = False) -> dict[str, Any]:
     if quick:
         return {"status": "skipped", "errors": 0, "files": 0}
 
-    stdout, stderr, code = _run_cmd([sys.executable, "-m", "mypy", "."], root, timeout=120)
+    stdout, stderr, _code = _run_cmd([sys.executable, "-m", "mypy", "."], root, timeout=120)
     output = stdout or stderr
     match = re.search(r"(\d+) errors in (\d+) files", output)
     if match:

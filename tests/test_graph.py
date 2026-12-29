@@ -8,8 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from graph import build_graph, find_tree, find_cycles, stats, main
-
+from graph import build_graph, find_cycles, find_tree, main, stats
 
 TEST_PROJECT = {
     "main.py": "from utils import helper\nfrom models import User\n\ndef run():\n    u = User()\n    return helper(u)\n",
@@ -129,11 +128,11 @@ class TestCLI(unittest.TestCase):
         self.assertIn("main.py", out)
 
     def test_nonexistent_file(self):
-        code, out = _run(["--root=" + self.tmpdir, "nope.py"])
+        code, _out = _run(["--root=" + self.tmpdir, "nope.py"])
         self.assertEqual(code, 1)
 
     def test_unknown_flag(self):
-        code, out = _run(["--root=" + self.tmpdir, "--bogus"])
+        code, _out = _run(["--root=" + self.tmpdir, "--bogus"])
         self.assertEqual(code, 1)
 
     def test_json(self):
@@ -148,11 +147,11 @@ class TestCLI(unittest.TestCase):
         self.assertIn("main.py", out)
 
     def test_version(self):
-        code, out = _run(["--version"])
+        code, _out = _run(["--version"])
         self.assertEqual(code, 0)
 
     def test_help(self):
-        code, out = _run(["--help"])
+        _code, out = _run(["--help"])
         self.assertIn("graph", out.lower())
 
     def test_out(self):
