@@ -26,7 +26,14 @@ reconfigure_stdout_stderr()
 def _run(cmd: list[str], cwd: str, timeout: int = 60) -> str:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=cwd
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            cwd=cwd,
+            check=False,
         )
         if r.returncode != 0:
             return ""

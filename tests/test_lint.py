@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
-from lint import _parse_output, _detect_cmd, main
+from lint import _detect_cmd, _parse_output, main
 
 
 def _run(args):
@@ -119,7 +119,7 @@ class TestDetectCmd(unittest.TestCase):
 
 class TestCLI(unittest.TestCase):
     def test_help(self):
-        code, out = _run(["--help"])
+        _code, out = _run(["--help"])
         self.assertIn("lint", out.lower())
 
     def test_version(self):
@@ -128,11 +128,11 @@ class TestCLI(unittest.TestCase):
         self.assertIn("0.5.3", out)
 
     def test_unknown_flag(self):
-        code, out = _run(["--bogus"])
+        code, _out = _run(["--bogus"])
         self.assertEqual(code, 1)
 
     def test_no_args(self):
-        code, out = _run([])
+        code, _out = _run([])
         self.assertEqual(code, 1)
 
     def test_json_output(self):

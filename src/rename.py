@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-from common import VERSION, LANGUAGE_EXTS, _walk_files, _read_file, reconfigure_stdout_stderr
+from common import LANGUAGE_EXTS, VERSION, _read_file, _walk_files, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 

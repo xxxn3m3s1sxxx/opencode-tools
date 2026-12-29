@@ -46,7 +46,14 @@ SNAPSHOT_DIR = ".opencode/snapshots"
 def _run(cmd: list[str], cwd: str | None = None, timeout: int = 30) -> str:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=cwd
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            cwd=cwd,
+            check=False,
         )
         return (r.stdout or r.stderr).strip()
     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -152,7 +159,7 @@ def _dir_tree(root: str, max_depth: int = 2) -> list[str]:
 
 
 def snapshot(root: str) -> dict[str, Any]:
-    now = datetime.now()
+    now = datetime.now().astimezone()
     return {
         "tool": "snapshot",
         "version": VERSION,
@@ -197,8 +204,7 @@ def format_markdown(data: dict[str, Any], tree: list[str]) -> str:
     lines.append("")
 
     lines.append("## Directory Tree")
-    for line in tree:
-        lines.append(line)
+    lines.extend(tree)
     lines.append("")
 
     if data["tools"]:
@@ -213,7 +219,7 @@ def format_markdown(data: dict[str, Any], tree: list[str]) -> str:
 def save_snapshot(root: str, data: dict[str, Any], tree: list[str]) -> str:
     snap_dir = Path(root) / SNAPSHOT_DIR
     snap_dir.mkdir(parents=True, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now().astimezone().strftime("%Y%m%d_%H%M%S")
     fp = snap_dir / f"snapshot_{timestamp}.md"
     fp.write_text(format_markdown(data, tree), encoding="utf-8")
     return str(fp)
@@ -230,6 +236,7 @@ def try_mempalace_mine(filepath: str) -> bool:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                check=False,
             )
             return r.returncode == 0
     return False

@@ -71,6 +71,7 @@ def _git_log(*args: str, cwd: str | None = None) -> str:
             errors="replace",
             timeout=15,
             cwd=cwd,
+            check=False,
         )
         if r.returncode != 0:
             print(f"git error: {r.stderr.strip()}", file=sys.stderr)
@@ -180,6 +181,7 @@ def main() -> int:
             text=True,
             encoding="utf-8",
             timeout=5,
+            check=False,
         )
         if _r.returncode == 0:
             cwd = _r.stdout.strip()

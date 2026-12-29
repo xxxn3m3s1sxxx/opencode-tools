@@ -52,7 +52,7 @@ def skip(name: str, reason: str):
 def run_hl(args: list[str], stdin: str = "") -> subprocess.CompletedProcess:
     """Run hashline.py and return result."""
     cmd = [sys.executable, HASHLINE_PY] + args
-    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=15, encoding="utf-8")
+    return subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=15, encoding="utf-8", check=False)
 
 
 def compute_hash(line: str) -> str:
@@ -96,7 +96,7 @@ def test_replace_exact():
     try:
         r = run_hl(["replace", p, "b", "B"])
         check("replace exact returns 0", r.returncode == 0)
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("replace changed content", "B" in content, f"got {content!r}")
         check("replace correct line", content == "a\nB\nc\n", f"got {content!r}")
     finally:
@@ -129,7 +129,7 @@ def test_replace_file_flags():
     try:
         r = run_hl(["replace", p, "--file-old", op, "--file-new", np])
         check("replace --file-* returns 0", r.returncode == 0)
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("replace --file-* content", "YY" in content, f"got {content!r}")
     finally:
         for fp in (p, op, np):
@@ -148,7 +148,7 @@ def test_replace_stdin():
         stdin_data = "q\n===OLD/NEW===\nQQ"
         r = run_hl(["replace", p, "--stdin-old", "--stdin-new"], stdin=stdin_data)
         check("replace stdin returns 0", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("replace stdin content", "QQ" in content, f"got {content!r}")
     finally:
         os.unlink(p)
@@ -172,7 +172,7 @@ def test_edit_diff_file():
     try:
         r = run_hl(["edit", target, dp])
         check("edit with diff returns 0", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(target, encoding="utf-8").read()
+        content = open(target, encoding="utf-8").read()  # noqa: SIM115
         check("edit changed content", "TWO" in content, f"got {content!r}")
     finally:
         for fp in (target, dp):
@@ -195,7 +195,7 @@ def test_edit_stdin():
     try:
         r = run_hl(["edit", target], stdin=diff)
         check("edit stdin returns 0", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(target, encoding="utf-8").read()
+        content = open(target, encoding="utf-8").read()  # noqa: SIM115
         check("edit stdin changed content", "GREEN" in content, f"got {content!r}")
     finally:
         os.unlink(target)
@@ -244,7 +244,7 @@ def test_insert_before():
     try:
         r = run_hl(["edit", target, dp])
         check("insert before returns 0", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(target, encoding="utf-8").read()
+        content = open(target, encoding="utf-8").read()  # noqa: SIM115
         check("insert before content", content == "before-first\nfirst\nlast\n", f"got {content!r}")
     finally:
         for fp in (target, dp):
@@ -270,7 +270,7 @@ def test_delete_line():
     try:
         r = run_hl(["edit", target, dp])
         check("delete line returns 0", r.returncode == 0)
-        content = open(target, encoding="utf-8").read()
+        content = open(target, encoding="utf-8").read()  # noqa: SIM115
         check("delete line removed target", "delete me" not in content, f"got {content!r}")
     finally:
         for fp in (target, dp):
@@ -293,7 +293,7 @@ def test_unicode():
 
         r = run_hl(["replace", p, "café", "CAFE"])
         check("unicode replace", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("unicode replace result", "CAFE" in content, f"got {content!r}")
     finally:
         os.unlink(p)
@@ -339,7 +339,7 @@ def test_long_line():
 
         r = run_hl(["replace", p, "A" * 10000, "B" * 100])
         check("long line replace", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("long line result length", len(content.strip()) == 100, f"got {len(content.strip())}")
     finally:
         os.unlink(p)
@@ -356,7 +356,7 @@ def test_spaces_in_path():
 
         r = run_hl(["replace", p, "hello", "HELLO"])
         check("spaces in path replace", r.returncode == 0, f"stderr: {r.stderr}")
-        content = open(p, encoding="utf-8").read()
+        content = open(p, encoding="utf-8").read()  # noqa: SIM115
         check("spaces in path result", "HELLO" in content, f"got {content!r}")
     finally:
         os.unlink(p)

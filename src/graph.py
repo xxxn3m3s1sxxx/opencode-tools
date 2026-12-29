@@ -25,7 +25,7 @@ import sys
 from collections import defaultdict
 from typing import Any
 
-from common import VERSION, SOURCE_EXTS, _walk_files, _read_file, reconfigure_stdout_stderr, _safe_relpath
+from common import SOURCE_EXTS, VERSION, _read_file, _safe_relpath, _walk_files, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 
@@ -73,7 +73,7 @@ CPP_INCLUDE_RE = re.compile(r'#include\s+["<]([^">]+)[">]')
 
 
 def _parse_cpp_imports(source: str) -> list[str]:
-    return sorted(set(m.group(1) for m in CPP_INCLUDE_RE.finditer(source)))
+    return sorted({m.group(1) for m in CPP_INCLUDE_RE.finditer(source)})
 
 
 def _resolve_import_path(imp: str, filepath: str, root: str) -> str | None:

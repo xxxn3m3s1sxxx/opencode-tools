@@ -9,12 +9,12 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 from calltrace import (
+    _find_call_chain,
+    _find_callers,
     _find_enclosing_function,
     _grep_occurrences,
-    _find_callers,
-    _find_call_chain,
-    format_pretty,
     format_json,
+    format_pretty,
     main,
 )
 
@@ -60,7 +60,7 @@ class Runner:
 
 class TestFindEnclosingFunction(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write(TEST_PY)
         self.tmp.close()
         self.path = self.tmp.name
@@ -95,7 +95,7 @@ class TestFindEnclosingFunction(unittest.TestCase):
 
 class TestGrepOccurrences(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write(TEST_PY)
         self.tmp.close()
         self.path = self.tmp.name
@@ -161,19 +161,19 @@ def test_it():
     def test_callers_of_bottom(self):
         """bottom is called by middle."""
         callers = _find_callers(self.analyzer, "bottom", 1, "all")
-        caller_names = set(c["caller"] for c in callers)
+        caller_names = {c["caller"] for c in callers}
         self.assertIn("middle", caller_names)
 
     def test_callers_of_middle(self):
         """middle is called by top."""
         callers = _find_callers(self.analyzer, "middle", 1, "all")
-        caller_names = set(c["caller"] for c in callers)
+        caller_names = {c["caller"] for c in callers}
         self.assertIn("top", caller_names)
 
     def test_callers_of_top(self):
         """top is called by Runner.run and test_it."""
         callers = _find_callers(self.analyzer, "top", 1, "all")
-        caller_names = set(c["caller"] for c in callers)
+        caller_names = {c["caller"] for c in callers}
         self.assertIn("run", caller_names)
         self.assertIn("test_it", caller_names)
 
@@ -203,7 +203,7 @@ def test_it():
     def test_depth_2_callers(self):
         """With depth 2, callers of bottom should include middle AND top."""
         callers = _find_callers(self.analyzer, "bottom", 2, "all")
-        caller_names = set(c["caller"] for c in callers)
+        caller_names = {c["caller"] for c in callers}
         self.assertIn("middle", caller_names)
         self.assertIn("top", caller_names)
 
@@ -265,7 +265,7 @@ def test_bar():
         shutil.rmtree(self.tmpdir)
 
     def test_default(self):
-        code, out = _run(["--root=" + self.tmpdir, "bar"])
+        code, _out = _run(["--root=" + self.tmpdir, "bar"])
         self.assertEqual(code, 0)
 
     def test_viz(self):
@@ -284,7 +284,7 @@ def test_bar():
         self.assertIn("[chain]", out)
 
     def test_depth_flag(self):
-        code, out = _run(["--root=" + self.tmpdir, "foo", "-d", "2"])
+        code, _out = _run(["--root=" + self.tmpdir, "foo", "-d", "2"])
         self.assertEqual(code, 0)
 
     def test_json(self):
@@ -299,7 +299,7 @@ def test_bar():
         self.assertIn("0.5.3", out)
 
     def test_nonexistent_symbol(self):
-        code, out = _run(["--root=" + self.tmpdir, "nonexistent"])
+        code, _out = _run(["--root=" + self.tmpdir, "nonexistent"])
         self.assertEqual(code, 1)
 
     def test_unknown_flag(self):

@@ -23,6 +23,7 @@ def _run(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
         errors="replace",
         cwd=SRC_DIR,
         timeout=60,
+        check=False,
     )
 
 

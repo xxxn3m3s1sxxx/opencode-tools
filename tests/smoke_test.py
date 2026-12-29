@@ -1,9 +1,9 @@
 """Integration test: run all tools on the codebase itself."""
 
+import json
 import os
 import subprocess
 import sys
-import json
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(TOOLS_DIR)
@@ -24,6 +24,7 @@ def _run(*args):
         errors="replace",
         env=env,
         cwd=BASE_DIR,
+        check=False,
     )
 
 

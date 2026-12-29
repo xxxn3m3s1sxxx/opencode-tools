@@ -4,12 +4,10 @@ from __future__ import annotations
 
 import os
 import sys
-from typing import Set, Optional
-
 
 VERSION: str = "0.5.3"
 
-EXCLUDE_DIRS: Set[str] = {
+EXCLUDE_DIRS: set[str] = {
     ".git",
     "__pycache__",
     "node_modules",
@@ -29,7 +27,7 @@ EXCLUDE_DIRS: Set[str] = {
     ".nuxt",
 }
 
-SOURCE_EXTS: Set[str] = {
+SOURCE_EXTS: set[str] = {
     ".py",
     ".ts",
     ".tsx",
@@ -52,11 +50,11 @@ SOURCE_EXTS: Set[str] = {
     ".swift",
 }
 
-PY_SOURCE_EXTS: Set[str] = {".py"}
-TS_SOURCE_EXTS: Set[str] = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
-CPP_SOURCE_EXTS: Set[str] = {".cpp", ".c", ".h", ".hpp", ".cc", ".cxx", ".hxx", ".hh"}
+PY_SOURCE_EXTS: set[str] = {".py"}
+TS_SOURCE_EXTS: set[str] = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
+CPP_SOURCE_EXTS: set[str] = {".cpp", ".c", ".h", ".hpp", ".cc", ".cxx", ".hxx", ".hh"}
 
-LANGUAGE_EXTS: dict[str, Set[str]] = {
+LANGUAGE_EXTS: dict[str, set[str]] = {
     "all": SOURCE_EXTS,
     "py": PY_SOURCE_EXTS,
     "python": PY_SOURCE_EXTS,
@@ -75,18 +73,17 @@ def reconfigure_stdout_stderr() -> None:
         pass
 
 
-def _read_file(filepath: str) -> Optional[str]:
+def _read_file(filepath: str) -> str | None:
     try:
         with open(filepath, encoding="utf-8", errors="replace") as f:
             raw = f.read()
-        if raw.startswith("\ufeff"):
-            raw = raw[1:]
+        raw = raw.removeprefix("\ufeff")
         return raw.replace("\r\n", "\n").replace("\r", "\n")
     except (OSError, UnicodeDecodeError):
         return None
 
 
-def _read_file_lines(filepath: str) -> Optional[list[str]]:
+def _read_file_lines(filepath: str) -> list[str] | None:
     raw = _read_file(filepath)
     if raw is None:
         return None
@@ -114,8 +111,8 @@ def _is_source_file(filepath: str) -> bool:
 
 def _walk_files(
     root: str,
-    exts: Optional[Set[str]] = None,
-    exclude_dirs: Optional[Set[str]] = None,
+    exts: set[str] | None = None,
+    exclude_dirs: set[str] | None = None,
 ) -> list[str]:
     if exts is None:
         exts = SOURCE_EXTS
@@ -147,7 +144,7 @@ def _safe_relpath(path: str, start: str) -> str:
         return os.path.abspath(path)
 
 
-def checksum(filepath: str) -> Optional[str]:
+def checksum(filepath: str) -> str | None:
     import hashlib
 
     raw = _read_file(filepath)

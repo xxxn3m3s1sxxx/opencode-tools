@@ -27,7 +27,14 @@ reconfigure_stdout_stderr()
 def _run(cmd: list[str], cwd: str, timeout: int = 120) -> tuple[str, int]:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, cwd=cwd
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            cwd=cwd,
+            check=False,
         )
         return (r.stdout + r.stderr).strip(), r.returncode
     except FileNotFoundError:
@@ -48,7 +55,7 @@ def check_ruff(root: str) -> dict[str, Any]:
 
 
 def check_mypy(root: str) -> dict[str, Any]:
-    out, code = _run([sys.executable, "-m", "mypy", "."], root, 120)
+    out, _code = _run([sys.executable, "-m", "mypy", "."], root, 120)
     import re
 
     m = re.search(r"(\d+) errors? in (\d+) files?", out)

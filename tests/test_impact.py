@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Comprehensive test suite for impact.py — Change Impact Analyzer."""
 
-import json
 import io
+import json
 import os
 import sys
 import tempfile
@@ -12,14 +12,14 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 from impact import (
     ImpactAnalyzer,
-    _py_find_definitions,
-    _py_find_references,
     _cpp_find_definitions,
     _grep_find_references,
-    _is_python,
     _is_cpp,
-    _is_test_file,
+    _is_python,
     _is_source_file,
+    _is_test_file,
+    _py_find_definitions,
+    _py_find_references,
     format_json,
     format_pretty,
 )
@@ -60,7 +60,7 @@ class TestPythonDefinitions(unittest.TestCase):
     """Test Python definition detection via AST."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("""
 class MyClass:
     def my_method(self):
@@ -123,7 +123,7 @@ class TestPythonReferences(unittest.TestCase):
     """Test Python reference detection via AST."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("""
 import os
 
@@ -174,7 +174,7 @@ class TestCppDefinitions(unittest.TestCase):
     """Test C++ definition detection via regex."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("""
 class MyClass {
 public:
@@ -239,7 +239,7 @@ class TestCppReferences(unittest.TestCase):
     """Test C++ reference detection via grep."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("""
 int counter = 0;
 
@@ -392,7 +392,7 @@ class TestFileLineInference(unittest.TestCase):
     """Test inferring symbol from file:line."""
 
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write("""def my_function():
     return helper()
 
@@ -492,7 +492,7 @@ class TestCLI(unittest.TestCase):
             f.write("from mod import foo\n\ndef test_foo():\n    foo()\n")
         self.orig_argv = sys.argv
         self.orig_stdout = sys.stdout
-        sys.stdout = open(os.devnull, "w")
+        sys.stdout = open(os.devnull, "w")  # noqa: SIM115
 
     def tearDown(self):
         sys.argv = self.orig_argv
@@ -525,15 +525,15 @@ class TestCLI(unittest.TestCase):
         self.assertIn("foo", out)
 
     def test_refs_command(self):
-        code, out = self._run(["refs", "foo"])
+        code, _out = self._run(["refs", "foo"])
         self.assertEqual(code, 0)
 
     def test_tests_command(self):
-        code, out = self._run(["tests", "foo"])
+        code, _out = self._run(["tests", "foo"])
         self.assertEqual(code, 0)
 
     def test_graph_command(self):
-        code, out = self._run(["graph", "foo"])
+        code, _out = self._run(["graph", "foo"])
         self.assertEqual(code, 0)
 
     def test_default_symbol(self):
@@ -550,7 +550,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("2 symbols", out)
 
     def test_file_command_not_found(self):
-        code, out = self._run(["file", os.path.join(self.tmpdir, "nope.py")])
+        code, _out = self._run(["file", os.path.join(self.tmpdir, "nope.py")])
         self.assertEqual(code, 1)
 
     def test_json_flag(self):
@@ -560,7 +560,7 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(data["symbol"], "foo")
 
     def test_missing_symbol(self):
-        code, out = self._run(["def"])
+        code, _out = self._run(["def"])
         self.assertEqual(code, 1)
 
     def test_version(self):
@@ -573,7 +573,7 @@ class TestEdgeCases(unittest.TestCase):
     """Test edge cases and error handling."""
 
     def test_empty_python_file(self):
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("")
         tmp.close()
         try:
@@ -585,7 +585,7 @@ class TestEdgeCases(unittest.TestCase):
             os.unlink(tmp.name)
 
     def test_empty_cpp_file(self):
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".cpp", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("")
         tmp.close()
         try:
@@ -598,7 +598,7 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_python_syntax_error(self):
         """Should not crash on invalid Python."""
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("this is not valid python @@@")
         tmp.close()
         try:
@@ -612,7 +612,7 @@ class TestEdgeCases(unittest.TestCase):
 
     def test_unicode_in_python(self):
         """Unicode identifiers should work."""
-        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         tmp.write("def f\u00e9d\u00e9ration():\n    pass\n")
         tmp.close()
         try:

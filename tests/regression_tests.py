@@ -33,6 +33,7 @@ def hl(*args, stdin=""):
         text=True,
         encoding="utf-8",
         timeout=30,
+        check=False,
     )
 
 
@@ -42,7 +43,7 @@ with tempfile.NamedTemporaryFile(mode="wb", suffix=".txt", delete=False) as f:
     p = f.name
 r = hl("replace", p, "hello\r\nworld", "REPLACED")
 check("CRLF old_text matches", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("CRLF result correct", "REPLACED" in content, repr(content))
 os.unlink(p)
 
@@ -52,7 +53,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "delete me\n", "")
 check("old_text with trailing nl matches", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("trailing nl result", content.strip() == "keep me", repr(content))
 os.unlink(p)
 
@@ -62,7 +63,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "a\n\n", "A")
 check("double trailing nl", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("double trailing nl result", "b" in content and "A" in content, repr(content))
 os.unlink(p)
 
@@ -72,7 +73,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "target1\ntarget2", "REPLACED")
 check("multi-line mid-file replace", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("multi-line result order", "before" in content and "REPLACED" in content and "after" in content, repr(content))
 check("multi-line old removed", "target1" not in content, repr(content))
 os.unlink(p)
@@ -84,7 +85,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
 r = hl("replace", p, "same", "same")
 # same text -> no changes -> exit code 1 with "No changes made" (expected)
 check("same text no-change exit", r.returncode != 0, f"code={r.returncode}")
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("same text unchanged", "same" in content, repr(content))
 os.unlink(p)
 
@@ -102,7 +103,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "first", "FIRST")
 check("replace at line 1", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("line 1 replaced", content.startswith("FIRST"), repr(content))
 os.unlink(p)
 
@@ -112,7 +113,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "no trailing newline", "WITH NEWLINE\n")
 check("EOF no-newline replace", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("EOF result", content.startswith("WITH NEWLINE"), repr(content))
 os.unlink(p)
 
@@ -122,7 +123,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "quick brown", "slow red")
 check("mid-line partial replace", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("mid-line result", "The slow red fox" in content, repr(content))
 os.unlink(p)
 
@@ -143,7 +144,7 @@ with open(df, "w", encoding="utf-8") as f:
     f.write(diff)
 r = hl("edit", p, df)
 check("pipeline edit", r.returncode == 0, r.stderr[:200])
-content = open(p, encoding="utf-8").read()
+content = open(p, encoding="utf-8").read()  # noqa: SIM115
 check("pipeline result", content.startswith("REPLACED\nCONTENT\nline three"), repr(content))
 os.unlink(p)
 os.unlink(df)

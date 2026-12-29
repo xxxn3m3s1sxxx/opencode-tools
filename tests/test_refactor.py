@@ -9,14 +9,13 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 from refactor import (
-    _walk_files,
+    SOURCE_EXTS,
+    _apply_rename,
     _find_ast_references,
     _find_refs_in_file,
-    _apply_rename,
-    SOURCE_EXTS,
+    _walk_files,
     main,
 )
-
 
 SAMPLE_PY = """\
 import os
@@ -130,7 +129,7 @@ class TestFindRefs(unittest.TestCase):
 
 class TestFindRefsInFile(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        self.tmp = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")  # noqa: SIM115
         self.tmp.write(SAMPLE_PY)
         self.tmp.close()
 
@@ -143,7 +142,7 @@ class TestFindRefsInFile(unittest.TestCase):
         self.assertGreaterEqual(len(refs), 2)  # def + call
 
     def test_find_nonexistent(self):
-        content, refs = _find_refs_in_file(self.tmp.name, "NonExistent")
+        _content, refs = _find_refs_in_file(self.tmp.name, "NonExistent")
         self.assertEqual(len(refs), 0)
 
     def test_missing_file(self):
@@ -209,11 +208,11 @@ class TestCLI(unittest.TestCase):
         self.assertEqual(data["old_name"], "greet")
 
     def test_identical_names(self):
-        code, out = _run(["--root=" + self.tmpdir, "foo", "foo"])
+        code, _out = _run(["--root=" + self.tmpdir, "foo", "foo"])
         self.assertEqual(code, 1)
 
     def test_no_match(self):
-        code, out = _run(["--root=" + self.tmpdir, "NonExistent", "Bar", "--dry-run"])
+        code, _out = _run(["--root=" + self.tmpdir, "NonExistent", "Bar", "--dry-run"])
         self.assertEqual(code, 1)
 
     def test_file_flag(self):
@@ -222,7 +221,7 @@ class TestCLI(unittest.TestCase):
         self.assertIn("greet", out)
 
     def test_help(self):
-        code, out = _run(["--help"])
+        _code, out = _run(["--help"])
         self.assertIn("refactor", out.lower())
 
     def test_version(self):
@@ -231,11 +230,11 @@ class TestCLI(unittest.TestCase):
         self.assertIn("0.5.3", out)
 
     def test_nonexistent_file(self):
-        code, out = _run(["foo", "bar", "--file", "/nonexistent.py"])
+        code, _out = _run(["foo", "bar", "--file", "/nonexistent.py"])
         self.assertEqual(code, 1)
 
     def test_no_args(self):
-        code, out = _run([])
+        code, _out = _run([])
         self.assertEqual(code, 1)
 
 
