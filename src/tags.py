@@ -19,7 +19,7 @@ import re
 import sys
 from typing import Any
 
-from common import VERSION, SOURCE_EXTS, _walk_files, _read_file, reconfigure_stdout_stderr
+from common import SOURCE_EXTS, VERSION, _read_file, _walk_files, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 
@@ -141,7 +141,7 @@ def index_stats(index: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     total_tags = sum(len(v) for v in index.values())
     by_kind: dict[str, int] = {}
     by_lang: dict[str, int] = {}
-    for name, tags_list in index.items():
+    for tags_list in index.values():
         for t in tags_list:
             by_kind[t["kind"]] = by_kind.get(t["kind"], 0) + 1
             ext = os.path.splitext(t["file"])[1].lower()
@@ -166,8 +166,8 @@ def format_index(index: dict[str, list[dict[str, Any]]], root: str) -> str:
     lines.append("")
     for name in sorted(index.keys())[:50]:
         tags_list = index[name]
-        files = sorted(set(t["file"] for t in tags_list))
-        kinds = sorted(set(t["kind"] for t in tags_list))
+        files = sorted({t["file"] for t in tags_list})
+        kinds = sorted({t["kind"] for t in tags_list})
         rels = ", ".join(os.path.relpath(f, root) for f in files[:3])
         if len(files) > 3:
             rels += f" (+{len(files) - 3} more)"

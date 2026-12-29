@@ -21,7 +21,7 @@ import sys
 from collections import Counter
 from typing import Any
 
-from common import VERSION, SOURCE_EXTS, _walk_files, _read_file, reconfigure_stdout_stderr
+from common import SOURCE_EXTS, VERSION, _read_file, _walk_files, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 

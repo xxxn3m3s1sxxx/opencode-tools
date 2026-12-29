@@ -63,7 +63,7 @@ def _detect_cmd(root: str = ".") -> str | None:
                 for name in ["lint", "typecheck", "tsc"]:
                     if name in scripts:
                         cmd = scripts[name]
-                        if cmd.startswith("npx ") or cmd.startswith("npm "):
+                        if cmd.startswith(("npx ", "npm ")):
                             return cmd
                         return f"npx {cmd}" if not cmd.startswith("node ") else cmd
             except (json.JSONDecodeError, OSError):
@@ -74,7 +74,7 @@ def _detect_cmd(root: str = ".") -> str | None:
 def _run_command(cmd: list[str], root: str) -> tuple[str, str, int]:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, cwd=root
+            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, cwd=root, check=False
         )
         return r.stdout, r.stderr, r.returncode
     except FileNotFoundError:
@@ -97,10 +97,11 @@ def _parse_eslint_output(output: str) -> list[dict]:
         if not line:
             continue
         # File path line: absolute or relative path
-        if ":" not in line or (line[1:2] == ":" and len(line) > 2):
-            if "\\" in line or line.startswith("/") or (len(line) > 2 and line[1] == ":"):
-                current_file = line
-                continue
+        if (":" not in line or (line[1:2] == ":" and len(line) > 2)) and (
+            "\\" in line or line.startswith("/") or (len(line) > 2 and line[1] == ":")
+        ):
+            current_file = line
+            continue
         # Error line: "  line:col  severity  message  rule"
         m = ESLINT_LINE_RE.match(raw_line)
         if m and current_file:
@@ -205,7 +206,9 @@ def main() -> int:
             # Default: try ruff, fallback to eslint, tsc
             for candidate in [["ruff", "check"], [_NPX, "eslint", "."], [_NPX, "tsc", "--noEmit"]]:
                 try:
-                    r = subprocess.run([candidate[0], "--version"], capture_output=True, timeout=5, cwd=root)
+                    r = subprocess.run(
+                        [candidate[0], "--version"], capture_output=True, timeout=5, cwd=root, check=False
+                    )
                     if r.returncode == 0:
                         cmd = candidate
                         break

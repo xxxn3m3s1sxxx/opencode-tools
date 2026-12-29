@@ -24,7 +24,6 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-
 from typing import Any
 
 from common import VERSION, reconfigure_stdout_stderr
@@ -197,12 +196,19 @@ def _py_find_references(filepath: str, symbol: str) -> list[dict[str, Any]]:
     call_name_lines = set()
     def_lines = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            if node.func.id == symbol and hasattr(node.func, "lineno"):
-                call_name_lines.add(node.func.lineno)
-        if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)):
-            if node.name == symbol and hasattr(node, "lineno"):
-                def_lines.add(node.lineno)
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == symbol
+            and hasattr(node.func, "lineno")
+        ):
+            call_name_lines.add(node.func.lineno)
+        if (
+            isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef))
+            and node.name == symbol
+            and hasattr(node, "lineno")
+        ):
+            def_lines.add(node.lineno)
 
     for node in ast.walk(tree):
         line = node.lineno if hasattr(node, "lineno") else 0
@@ -238,19 +244,7 @@ def _py_find_references(filepath: str, symbol: str) -> list[dict[str, Any]]:
                     "context": context.strip(),
                 }
             )
-        elif isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == symbol or (alias.asname and alias.asname == symbol):
-                    context = lines[line - 1][:120] if line <= len(lines) else ""
-                    matches.append(
-                        {
-                            "type": "import",
-                            "file": str(filepath),
-                            "line": line,
-                            "context": context.strip(),
-                        }
-                    )
-        elif isinstance(node, ast.ImportFrom):
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
                 if alias.name == symbol or (alias.asname and alias.asname == symbol):
                     context = lines[line - 1][:120] if line <= len(lines) else ""
@@ -524,12 +518,7 @@ def _is_test_file(filepath: str) -> bool:
     fwd = filepath.replace("\\", "/")
     return (
         name.startswith("test_")
-        or name.endswith("_test.py")
-        or name.endswith("_test.cpp")
-        or name.endswith(".test.ts")
-        or name.endswith(".test.tsx")
-        or name.endswith(".test.js")
-        or name.endswith(".test.jsx")
+        or name.endswith(("_test.py", "_test.cpp", ".test.ts", ".test.tsx", ".test.js", ".test.jsx"))
         or "_test." in name
         or "/test_" in fwd
         or ".spec." in name
@@ -553,7 +542,9 @@ class ImpactAnalyzer:
     def _detect_root(self) -> str:
         """Auto-detect project root via git."""
         try:
-            result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+            result = subprocess.run(
+                ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5, check=False
+            )
             if result.returncode == 0:
                 return result.stdout.strip()
         except (subprocess.TimeoutExpired, FileNotFoundError):
@@ -576,13 +567,16 @@ class ImpactAnalyzer:
             ]
             for name in names:
                 fpath = os.path.join(root, name)
-                if lang == "py" and _is_python(fpath):
-                    files.append(fpath)
-                elif lang == "cpp" and _is_cpp(fpath):
-                    files.append(fpath)
-                elif lang in ("ts", "js") and _is_typescript(fpath):
-                    files.append(fpath)
-                elif lang == "all" and _is_source_file(fpath):
+                if (
+                    lang == "py"
+                    and _is_python(fpath)
+                    or lang == "cpp"
+                    and _is_cpp(fpath)
+                    or lang in ("ts", "js")
+                    and _is_typescript(fpath)
+                    or lang == "all"
+                    and _is_source_file(fpath)
+                ):
                     files.append(fpath)
 
         self._file_cache[lang] = files

@@ -25,10 +25,9 @@ import json
 import os
 import re
 import sys
-
 from typing import Any
 
-from common import VERSION, CPP_SOURCE_EXTS, reconfigure_stdout_stderr
+from common import CPP_SOURCE_EXTS, VERSION, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 
@@ -37,7 +36,8 @@ try:
     from impact import ImpactAnalyzer as _IA
 
     ImpactAnalyzer = _IA
-    from impact import _is_python as _is_python_fn, _grep_find_references as _grep_refs_fn
+    from impact import _grep_find_references as _grep_refs_fn
+    from impact import _is_python as _is_python_fn
 
     _is_python = _is_python_fn
     _grep_find_references = _grep_refs_fn
@@ -131,11 +131,10 @@ def _find_enclosing_function(filepath: str, line_no: int) -> str | None:
                 if node.lineno is not None and node.end_lineno is not None:
                     for ln in range(node.lineno, node.end_lineno + 1):
                         tree_info[ln] = node.name
-            elif isinstance(node, ast.ClassDef):
-                if node.lineno is not None and node.end_lineno is not None:
-                    for ln in range(node.lineno, node.end_lineno + 1):
-                        if ln not in tree_info:
-                            tree_info[ln] = node.name
+            elif isinstance(node, ast.ClassDef) and node.lineno is not None and node.end_lineno is not None:
+                for ln in range(node.lineno, node.end_lineno + 1):
+                    if ln not in tree_info:
+                        tree_info[ln] = node.name
         _ENCLOSING_CACHE[filepath] = tree_info
     return tree_info.get(line_no)
 
@@ -306,10 +305,10 @@ def _find_call_chain(
         chain.append(
             {
                 "symbol": symbol,
-                "callees": sorted(set(c["name"] for c in callees)),
+                "callees": sorted({c["name"] for c in callees}),
             }
         )
-        for callee in set(c["name"] for c in callees):
+        for callee in {c["name"] for c in callees}:
             if callee not in visited:
                 _find_call_chain(analyzer, callee, depth - 1, lang, visited, chain)
 

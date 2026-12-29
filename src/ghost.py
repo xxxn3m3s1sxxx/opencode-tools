@@ -20,7 +20,7 @@ import sys
 from collections import defaultdict
 from typing import Any
 
-from common import VERSION, EXCLUDE_DIRS, PY_SOURCE_EXTS, TS_SOURCE_EXTS, reconfigure_stdout_stderr
+from common import EXCLUDE_DIRS, PY_SOURCE_EXTS, TS_SOURCE_EXTS, VERSION, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
 

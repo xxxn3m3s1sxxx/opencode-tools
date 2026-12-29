@@ -27,10 +27,10 @@ from __future__ import annotations
 import hashlib
 import itertools
 import re
-import sys
-
 import string
+import sys
 from pathlib import Path
+
 from common import VERSION, reconfigure_stdout_stderr
 
 reconfigure_stdout_stderr()
@@ -721,7 +721,7 @@ def main() -> int:
     except HashlineError as e:
         print(e.display_message if hasattr(e, "display_message") and e.display_message else str(e), file=sys.stderr)
         return 1
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Error: {e}", file=sys.stderr)
         return 1
 
