@@ -83,16 +83,24 @@ def stress_impact_empty_file():
     tmp = _tmp("")
     try:
         r = _rt("impact", "--json", tmp)
-        # exit 1 is OK — it means "no results" in impact
+        # exit 1 is OK - it means "no results" in impact
         check("impact empty file no crash", r.returncode in (0, 1))
-        if r.returncode == 0:
-            try:
-                json.loads(r.stdout)
-                check("impact empty file valid JSON", True)
-            except json.JSONDecodeError:
-                check("impact empty file valid JSON", False)
+        try:
+            data = json.loads(r.stdout)
+            check(
+                "impact empty file valid JSON",
+                isinstance(data, dict)
+                and data.get("definitions") == []
+                and data.get("references") == []
+                and data.get("tests") == []
+                and data.get("callees") == [],
+                f"got keys={sorted(data.keys()) if isinstance(data, dict) else type(data)}",
+            )
+        except json.JSONDecodeError:
+            check("impact empty file valid JSON", False, "JSONDecodeError")
     finally:
         os.unlink(tmp)
+
 
 
 def stress_impact_binary_file():
@@ -184,7 +192,11 @@ def stress_graph_empty_file():
 def stress_search_unicode():
     r = _rt("search", "übersicht|naïve|π", os.path.join(TOOLS_DIR, "stress_tools.py"))
     check("search unicode returns 0", r.returncode == 0)
-    check("search unicode finds match", "übersicht" in r.stdout or "match" in r.stdout.lower())
+    check(
+        "search unicode finds match",
+        "No matches found" not in r.stdout and "match(es) for" in r.stdout.lower(),
+        f"stdout[:120]={r.stdout[:120]!r}",
+    )
 
 
 def stress_search_10k_matches():
@@ -207,7 +219,11 @@ def stress_search_special_path():
             f.write("weird_path_test_var = 1\n")
         r = _rt("search", "weird_path_test_var", sp)
         check("search special path returns 0", r.returncode == 0)
-        check("search special path finds match", "weird_path_test_var" in r.stdout)
+        check(
+            "search special path finds match",
+            "No matches found" not in r.stdout and "weird_path_test_var" in r.stdout and "match(es) for" in r.stdout.lower(),
+            f"stdout[:120]={r.stdout[:120]!r}",
+        )
     finally:
         if os.path.exists(sp):
             os.unlink(sp)
