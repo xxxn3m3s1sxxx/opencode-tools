@@ -1,7 +1,7 @@
 # OpenCode Tools — Low-Latency Repository Analysis & AI Coding Assistants
 
 [![Tools](https://img.shields.io/static/v1?label=tools&message=20&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
-[![Tests](https://img.shields.io/static/v1?label=tests&message=331%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
+[![Tests](https://img.shields.io/static/v1?label=tests&message=331%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
 [![CI](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/static/v1?label=python&message=3.11%2B&color=blue)](https://github.com/xxxn3m3s1sxxx/opencode-tools)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=green)](LICENSE)
