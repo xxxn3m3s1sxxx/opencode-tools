@@ -1,7 +1,7 @@
 # OpenCode Tools — Low-Latency Repository Analysis & AI Coding Assistants
 
 [![Tools](https://img.shields.io/static/v1?label=tools&message=20&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
-[![Tests](https://img.shields.io/static/v1?label=tests&message=590%2B%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
+[![Tests](https://img.shields.io/static/v1?label=tests&message=331%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
 [![CI](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/static/v1?label=python&message=3.11%2B&color=blue)](https://github.com/xxxn3m3s1sxxx/opencode-tools)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=green)](LICENSE)
@@ -11,7 +11,7 @@
 
 After `pip install -e .`, every tool becomes a **global CLI command** — `graph`, `impact`, `lint`, `refactor`, `rename`, `search`, `verify`, `calltrace`, `changelog`, `hashline`, `health`, `snapshot`, `todo`, `tags`, `check`, `audit`, `fmt`, `churn`, `report`, `ghost`. All via `pyproject.toml` entry points, zero shell config needed.
 
-> 🧩 **Zero dependencies, zero config** — 20 tools, pure Python stdlib, cross-platform since day one. Install in one line, use as CLI commands immediately. Python AST for precise analysis, regex fallback for C++/TS/JS. Hash-anchored edits survive whitespace mismatches. Cross-drive safe on Windows (C:↔D:).
+> **Stdlib-only, minimal config** - 20 tools, pure Python stdlib, cross-platform. Install with `pip install -e .` and use as CLI commands. Python AST for precise analysis, regex fallback for C++/TS/JS. Hash-anchored edits survive whitespace mismatches. Cross-drive safe on Windows (C: / D:).
 
 ---
 
@@ -170,30 +170,34 @@ cp *.py /path/to/project/
 ```bash
 pip install -e .           # Install all tools
 python -m pytest -q        # Run all tests
-python smoke_test.py       # Smoke test all tools
+python tests/smoke_test.py  # Smoke test all tools
 ```
 
-## Test Status (590+ tests)
+## Test Status
 
-| Suite | Tests | Status |
-|-------|-------|--------|
-| hashline | 42 core + 22 regression + 39 stress + 27 deep = 130 | ✅ All pass |
-| impact | 63 | ✅ All pass |
-| verify | 48 | ✅ All pass |
-| calltrace | 28 | ✅ All pass |
-| graph | 20 | ✅ All pass |
-| changelog | 25 | ✅ All pass |
-| search | 14 | ✅ All pass |
-| lint | 17 | ✅ All pass |
-| refactor | 21 | ✅ All pass |
-| installers | 6 | ✅ All pass |
-| regression | 19 | ✅ All pass |
-| new tools | 32 | ✅ All pass |
-| stress | 37 | ✅ All pass |
-| deeper | 27 | ✅ All pass |
-| health | — (runs live checks) | ✅ All pass |
-| snapshot | — (integration) | ✅ All pass |
-| smoke | 74 (self-test all 20 tools) | ✅ 72 pass |
+Verified in a fresh temp clone/venv on 2026-12-31 (`python -m pytest -q`, Python 3.14.3, Windows): **331 passed in 92.50s**.
+
+```text
+$ python -m pytest -q
+331 passed in 92.50s
+```
+
+| Suite (test files) | Collected tests |
+|--------------------|----------------:|
+| test_impact.py | 63 |
+| test_verify.py | 48 |
+| test_new_tools.py | 32 |
+| test_trace.py | 28 |
+| test_changelog.py | 25 |
+| test_refactor.py | 21 |
+| test_graph.py | 20 |
+| smoke_test.py | 19 |
+| test_hashline.py | 19 |
+| test_regression.py | 19 |
+| test_lint.py | 17 |
+| test_search.py | 14 |
+| test_installers.py | 6 |
+| **Total** | **331** |
 
 ## Project Structure
 
