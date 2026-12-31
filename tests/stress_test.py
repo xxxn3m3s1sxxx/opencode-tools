@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 # Fix Windows console encoding
 try:
@@ -52,7 +53,7 @@ with tempfile.NamedTemporaryFile(mode="wb", suffix=".txt", delete=False) as f:
     p = f.name
 r = hl("replace", p, "line2", "REPLACED")
 check("CRLF replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("CRLF content", "REPLACED" in content, repr(content[:100]))
 os.unlink(p)
 
@@ -62,7 +63,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "col1\tcol2", "COL1\tCOL2")
 check("tab replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("tab content", "COL1\tCOL2" in content, repr(content[:200]))
 os.unlink(p)
 
@@ -72,7 +73,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "foo", "bar")
 check("multi first only", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 nbar = content.count("bar")
 nfoo = content.count("foo")
 check("multi 1 bar", nbar == 1, f"{nbar} bars")
@@ -85,7 +86,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "delete this", "")
 check("delete replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("delete gone", "delete this" not in content, repr(content[:200]))
 check("delete kept", "keep this" in content, repr(content[:200]))
 os.unlink(p)
@@ -96,7 +97,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "$100", "$200")
 check("dollar replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("dollar content", "$200" in content, repr(content[:200]))
 os.unlink(p)
 
@@ -106,7 +107,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "C:\\Users\\test", "D:\\data")
 check("backslash replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("backslash content", "D:\\data" in content, repr(content[:200]))
 os.unlink(p)
 
@@ -117,7 +118,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
 for old, new in [("a", "A"), ("b", "B"), ("c", "C")]:
     r = hl("replace", p, old, new)
     check(f"seq {old}->{new}", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("seq result", content.strip() == "A\nB\nC", repr(content))
 os.unlink(p)
 
@@ -130,7 +131,7 @@ r = hl("read", sp)
 check("special path read", r.returncode == 0, r.stderr.strip()[:200])
 r = hl("replace", sp, "special path", "OK")
 check("special path replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(sp, encoding="utf-8").read()  # noqa: SIM115
+content = Path(sp).read_text(encoding="utf-8")
 check("special path content", "OK" in content, repr(content[:200]))
 os.unlink(sp)
 
@@ -140,7 +141,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "no newline at EOF", "FIXED")
 check("eof no-newline replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("eof no-newline content", content.strip().endswith("FIXED"), repr(content[:200]))
 os.unlink(p)
 
@@ -152,7 +153,7 @@ with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, encoding
     p = f.name
 r = hl("replace", p, "needle", "FOUND")
 check("10K file replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("10K file content", "FOUND" in content, repr(content[-100:]))
 nlines = content.count("line_")
 check("10K file integrity", nlines == 10000, f"{nlines} lines")
@@ -166,7 +167,7 @@ r = hl("read", up)
 check("unicode path read", r.returncode == 0, r.stderr.strip()[:200])
 r = hl("replace", up, "unicode path", "UNICODE")
 check("unicode path replace", r.returncode == 0, r.stderr.strip()[:200])
-content = open(up, encoding="utf-8").read()  # noqa: SIM115
+content = Path(up).read_text(encoding="utf-8")
 check("unicode path content", "UNICODE" in content, repr(content[:200]))
 os.unlink(up)
 
@@ -188,7 +189,7 @@ if len(collisions) >= 2:
         p = f.name
     r = hl("replace", p, target, "FIXED")
     check("hash collision replace", r.returncode == 0, r.stderr.strip()[:200])
-    content = open(p, encoding="utf-8").read()  # noqa: SIM115
+    content = Path(p).read_text(encoding="utf-8")
     check("hash collision exact", "FIXED" in content, repr(content[:300]))
     nfixed = content.count("FIXED")
     check("hash collision not over-replaced", nfixed == 1, f"{nfixed} replacements")
@@ -209,7 +210,7 @@ with open(df, "w", encoding="utf-8") as f:
     f.write("~first line\n")
 r = hl("edit", p, df)
 check("BOF insert", r.returncode == 0, r.stderr.strip()[:200])
-content = open(p, encoding="utf-8").read()  # noqa: SIM115
+content = Path(p).read_text(encoding="utf-8")
 check("BOF insert content", "first line\nsecond line" in content, repr(content[:200]))
 os.unlink(p)
 os.unlink(df)
@@ -227,7 +228,7 @@ if remove_hash:
         f.write(f"- {remove_hash}..{remove_hash}\n")
     r = hl("edit", p, df2)
     check("delete range", r.returncode == 0, r.stderr.strip()[:200])
-    content = open(p, encoding="utf-8").read()  # noqa: SIM115
+    content = Path(p).read_text(encoding="utf-8")
     check("delete range content", "remove" not in content, repr(content[:200]))
     os.unlink(df2)
 else:
