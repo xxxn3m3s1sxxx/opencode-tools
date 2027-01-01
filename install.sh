@@ -40,6 +40,23 @@ echo ""
 # Create dirs
 mkdir -p "$PLUGIN_DIR"
 
+download_atomic() {
+  url="$1"
+  dst="$2"
+  tmp="${dst}.tmp"
+  rm -f "$tmp"
+  if curl -fsSL "$url" -o "$tmp"; then
+    if [ ! -s "$tmp" ]; then
+      rm -f "$tmp"
+      return 1
+    fi
+    mv -f "$tmp" "$dst"
+  else
+    rm -f "$tmp"
+    return 1
+  fi
+}
+
 # common.py (shared dependency)
 if $LOCAL && [ -f "$SCRIPT_DIR/src/common.py" ]; then
   cp "$SCRIPT_DIR/src/common.py" "$PLUGIN_DIR/common.py"
@@ -49,7 +66,7 @@ elif [ -f "src/common.py" ]; then
   echo "  [common] common.py -> $PLUGIN_DIR/common.py (local)"
 else
   echo "  [common] common.py -> downloading..."
-  curl -fsSL "$REPO/src/common.py" -o "$PLUGIN_DIR/common.py" || echo "  [WARN] common.py download failed"
+  download_atomic "$REPO/src/common.py" "$PLUGIN_DIR/common.py" || echo "  [WARN] common.py download failed"
 fi
 
 # Install plugins (.ts)
@@ -66,35 +83,31 @@ for tool in $TOOLS; do
     echo "  [plugin] $tool -> $dst (local)"
   else
     echo "  [plugin] $tool -> downloading..."
-    curl -fsSL "$REPO/plugins/$src" -o "$dst" || echo "  [WARN] $tool download failed"
+    download_atomic "$REPO/plugins/$src" "$dst" || echo "  [WARN] $tool download failed"
   fi
 done
 
 # Install to .opencode/plugins/ (project-local, auto-discovered)
 LOCAL_PLUGIN_DIR="$PROJECT/.opencode/plugins"
 mkdir -p "$LOCAL_PLUGIN_DIR"
-if [ ! -f "$LOCAL_PLUGIN_DIR/common.py" ]; then
-  if $LOCAL && [ -f "$SCRIPT_DIR/src/common.py" ]; then
-    cp "$SCRIPT_DIR/src/common.py" "$LOCAL_PLUGIN_DIR/common.py"
-  elif [ -f "src/common.py" ]; then
-    cp "src/common.py" "$LOCAL_PLUGIN_DIR/common.py"
-  else
-    curl -fsSL "$REPO/src/common.py" -o "$LOCAL_PLUGIN_DIR/common.py" || true
-  fi
+if $LOCAL && [ -f "$SCRIPT_DIR/src/common.py" ]; then
+  cp "$SCRIPT_DIR/src/common.py" "$LOCAL_PLUGIN_DIR/common.py"
+elif [ -f "src/common.py" ]; then
+  cp "src/common.py" "$LOCAL_PLUGIN_DIR/common.py"
+else
+  download_atomic "$REPO/src/common.py" "$LOCAL_PLUGIN_DIR/common.py" || true
 fi
 for tool in $TOOLS; do
   tsfile="$tool"
   [ "$tool" = "trace" ] && tsfile="calltrace"
   src="${tsfile}.ts"
   dst="$LOCAL_PLUGIN_DIR/$src"
-  if [ ! -f "$dst" ]; then
-    if $LOCAL && [ -f "$SCRIPT_DIR/plugins/$src" ]; then
-      cp "$SCRIPT_DIR/plugins/$src" "$dst"
-    elif [ -f "plugins/$src" ]; then
-      cp "plugins/$src" "$dst"
-    else
-      curl -fsSL "$REPO/plugins/$src" -o "$dst" || echo "  [WARN] $tool download failed"
-    fi
+  if $LOCAL && [ -f "$SCRIPT_DIR/plugins/$src" ]; then
+    cp "$SCRIPT_DIR/plugins/$src" "$dst"
+  elif [ -f "plugins/$src" ]; then
+    cp "plugins/$src" "$dst"
+  else
+    download_atomic "$REPO/plugins/$src" "$dst" || echo "  [WARN] $tool download failed"
   fi
 done
 
@@ -109,8 +122,8 @@ for tool in $TOOLS; do
     cp "$SCRIPT_DIR/src/$src" "$dst"
   elif [ -f "src/$src" ]; then
     cp "src/$src" "$dst"
-  elif [ ! -f "$dst" ]; then
-    curl -fsSL "$REPO/src/$src" -o "$dst" || echo "  [WARN] $tool download failed"
+  else
+    download_atomic "$REPO/src/$src" "$dst" || echo "  [WARN] $tool download failed"
   fi
 done
 
@@ -121,17 +134,17 @@ for tool in $TOOLS; do
   [ "$tool" = "trace" ] && pyfile="calltrace"
   src="${pyfile}.py"
   dst="$PROJECT/$src"
-  if $LOCAL && [ -f "$SCRIPT_DIR/src/$src" ]; then
+  if [ -f "$dst" ]; then
+    echo "  [engine] $tool -> $dst (exists)"
+  elif $LOCAL && [ -f "$SCRIPT_DIR/src/$src" ]; then
     cp "$SCRIPT_DIR/src/$src" "$dst"
     echo "  [engine] $tool -> $dst (local)"
   elif [ -f "src/$src" ]; then
     cp "src/$src" "$dst"
     echo "  [engine] $tool -> $dst (local)"
-  elif [ ! -f "$dst" ]; then
-    echo "  [engine] $tool -> downloading..."
-    curl -fsSL "$REPO/src/$src" -o "$dst" || echo "  [WARN] $tool download failed"
   else
-    echo "  [engine] $tool -> $dst (exists)"
+    echo "  [engine] $tool -> downloading..."
+    download_atomic "$REPO/src/$src" "$dst" || echo "  [WARN] $tool download failed"
   fi
 done
 
@@ -148,7 +161,7 @@ for tool in $TOOLS; do
   [ "$tool" = "utils" ] && continue
   pyfile="$tool"
   [ "$tool" = "trace" ] && pyfile="calltrace"
-  ver=$(python3 "$PROJECT/${pyfile}.py" --version 2>/dev/null || python "$PROJECT/${pyfile}.py" --version 2>/dev/null || true)
+  ver=$(python3 "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || python "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || true)
   if [ -n "$ver" ]; then
     echo "  $ver"
   else

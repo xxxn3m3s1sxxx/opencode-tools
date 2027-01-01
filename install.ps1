@@ -63,12 +63,17 @@ function Install-File($src, $dest, $name) {
         return $true
     }
     if (-not $Offline) {
+        $tmp = "$dest.tmp"
         try {
             $url = "$RepoBase/$src" -replace '\\', '/'
-            Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing -ErrorAction Stop
+            if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+            Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing -ErrorAction Stop
+            if (-not (Test-Path -LiteralPath $tmp) -or (Get-Item -LiteralPath $tmp).Length -le 0) { throw "empty download" }
+            Move-Item -LiteralPath $tmp -Destination $dest -Force
             Write-Step "$name -> $dest (downloaded)"
             return $true
         } catch {
+            if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
             Write-Err "Download failed: $_"
         }
     }
@@ -123,18 +128,14 @@ Install-File "plugins/utils.ts" "$LocalPluginDir\utils.ts" "utils.ts (.opencode)
 foreach ($tool in $Tools) {
     $tsfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
     $LocalTs = "$LocalPluginDir\$tsfile.ts"
-    if (-not (Test-Path $LocalTs)) {
-        Install-File "plugins/$tsfile.ts" "$LocalTs" "$tsfile.ts (.opencode)"
-    }
+    Install-File "plugins/$tsfile.ts" "$LocalTs" "$tsfile.ts (.opencode)"
 }
 
 # --- Install .py to plugin dir ---
 foreach ($tool in $Tools) {
     $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
     $PluginPy = "$PluginDir\$pyfile.py"
-    if (-not (Test-Path $PluginPy)) {
-        Install-File "src/$pyfile.py" "$PluginPy" "$pyfile.py (plugin)"
-    }
+    Install-File "src/$pyfile.py" "$PluginPy" "$pyfile.py (plugin)"
 }
 
 # --- Install engines (project root) ---
@@ -156,7 +157,7 @@ foreach ($tool in $Tools) {
 Write-Host ""
 foreach ($tool in $Tools) {
     $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
-    $Engine = "$Project\$pyfile.py"
+    $Engine = "$PluginDir\$pyfile.py"
     if (Test-Path $Engine) {
         try {
             $v = (& python $Engine --version 2>&1) -join ' '
@@ -176,6 +177,6 @@ Write-Host "  Installed: $($Tools -join ', ')`n"
 Write-Host "  Test:"
 foreach ($tool in $Tools) {
     $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
-    Write-Host "    python $Project\$pyfile.py --version"
+    Write-Host "    python $PluginDir\$pyfile.py --version"
 }
 Write-Host ""
