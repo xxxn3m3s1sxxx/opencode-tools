@@ -201,6 +201,7 @@ def main() -> int:
     stats_only = "--stats" in args
     max_files = 10000
     root = os.getcwd()
+    positional: list[str] = []
 
     i = 0
     while i < len(args):
@@ -234,10 +235,14 @@ def main() -> int:
         if a.startswith("-"):
             print(f"Unknown flag: {a}", file=sys.stderr)
             return 1
+        positional.append(a)
         i += 1
 
     if not os.path.isdir(root):
-        print(f"Directory not found: {root}", file=sys.stderr)
+        if use_json:
+            print(json.dumps({"error": f"Directory not found: {root}", "root": root}))
+        else:
+            print(f"Directory not found: {root}", file=sys.stderr)
         return 1
 
     index = build_index(root, max_files)
@@ -253,13 +258,15 @@ def main() -> int:
             print("\n".join(lines))
         return 0
 
-    # Lookup mode: first non-flag arg is the symbol
-    clean_args = [a for a in args if not a.startswith("-")]
-    if clean_args:
-        symbol = clean_args[0]
+    # Lookup mode: first positional arg is the symbol
+    if positional:
+        symbol = positional[0]
         tags_list = lookup(index, symbol)
         if not tags_list:
-            print(f"  Symbol '{symbol}' not found")
+            if use_json:
+                print(json.dumps({"symbol": symbol, "results": [], "count": 0}))
+            else:
+                print(f"  Symbol '{symbol}' not found")
             return 1
         if use_json:
             print(json.dumps(tags_list, indent=2))
