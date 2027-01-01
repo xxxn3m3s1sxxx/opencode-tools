@@ -162,7 +162,8 @@ foreach ($tool in $Tools) {
         try {
             $v = (& python $Engine --version 2>&1) -join ' '
             if ($LASTEXITCODE -eq 0) { Write-Step "$($tool): $v" }
-        } catch { }
+            else { Write-Skip "$($tool): verify failed" }
+        } catch { Write-Skip "$($tool): python not found" }
     }
 }
 

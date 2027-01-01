@@ -164,6 +164,8 @@ for tool in $TOOLS; do
   ver=$(python3 "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || python "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || true)
   if [ -n "$ver" ]; then
     echo "  $ver"
+  else
+    echo "  [WARN] $tool: verify failed"
   fi
 done
 

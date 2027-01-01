@@ -6,6 +6,7 @@ Verifies file placement, trace->calltrace mapping, and config dir detection.
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -410,6 +411,11 @@ def _assert_project_root_engine_preserved(proj_dir):
     assert "ORIGINAL" in content, "project-root verify.py was overwritten"
 
 
+def _assert_verify_versions(src):
+    for fn in EXPECTED_PY_ENGINES:
+        assert re.search(rf"{re.escape(fn)}\s+\d+\.\d+\.\d+", src), fn
+
+
 def test_bat_reinstall_refreshes_plugin_payloads():
     """install.bat refreshes plugin payloads but preserves existing project-root engine."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -433,6 +439,7 @@ def test_bat_reinstall_refreshes_plugin_payloads():
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
         # mark stale + preserve project-root engine
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
@@ -441,6 +448,7 @@ def test_bat_reinstall_refreshes_plugin_payloads():
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -466,12 +474,14 @@ def test_ps1_reinstall_refreshes_plugin_payloads():
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir, expect_project_common=False)
         _assert_project_root_engine_preserved(proj_dir)
@@ -531,12 +541,14 @@ def test_sh_reinstall_refreshes_plugin_payloads():
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         assert "verify failed" not in r.stdout
         assert "python not found" not in r.stdout
+        _assert_verify_versions(r.stdout)
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -611,14 +623,13 @@ exit 22
         cmd = [bash, "-c", 'export PATH="$1:$PATH"; shift; exec bash "$@"', "_", bin_posix, sh_posix, proj_posix]
         r = _run_cmd(cmd, env=env, cwd=repo_copy)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
-        assert "verify failed" not in r.stdout
-        assert "python not found" not in r.stdout
 
         with open(target, "rb") as f:
             got = f.read()
         assert got == original, "existing destination was clobbered by failed download"
         tmp_path = target + ".tmp"
         assert not os.path.exists(tmp_path), "temp download file was not cleaned up"
+        assert not os.path.exists(os.path.join(opcode_dir, "plugins", "hashline.py")), "failed download must not create hashline.py"
 
 
 # ====================================================================
