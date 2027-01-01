@@ -142,12 +142,63 @@ def _strip_ts_content(content: str) -> str:
                         result[i] = " "
                         i += 1
                 elif content[i] == "$" and i + 1 < len(content) and content[i + 1] == "{":
-                    break  # template expression — keep as-is
+                    # Keep template expression code visible, then continue stripping.
+                    i += 2  # skip ${
+                    depth = 1
+                    while i < len(content) and depth > 0:
+                        ch = content[i]
+                        if ch == "{":
+                            depth += 1
+                            i += 1
+                        elif ch == "}":
+                            depth -= 1
+                            i += 1
+                        elif ch == "\\":
+                            i += 2
+                        elif ch in ("'", '"'):
+                            q = ch
+                            i += 1
+                            while i < len(content) and content[i] != q:
+                                if content[i] == "\\":
+                                    i += 2
+                                    continue
+                                i += 1
+                            if i < len(content):
+                                i += 1
+                        elif ch == "`":
+                            # nested template literal: skip content, preserve ${...} expressions
+                            i += 1
+                            while i < len(content) and content[i] != "`":
+                                if content[i] == "\\":
+                                    i += 2
+                                    continue
+                                if content[i] == "$" and i + 1 < len(content) and content[i + 1] == "{":
+                                    i += 2
+                                    nested = 1
+                                    while i < len(content) and nested > 0:
+                                        if content[i] == "{":
+                                            nested += 1
+                                        elif content[i] == "}":
+                                            nested -= 1
+                                            if nested == 0:
+                                                i += 1
+                                                break
+                                        elif content[i] == "\\":
+                                            i += 2
+                                            continue
+                                        i += 1
+                                    continue
+                                i += 1
+                            if i < len(content):
+                                i += 1
+                        else:
+                            i += 1
+                    # continue stripping template text after expression
                 else:
                     result[i] = " "
                     i += 1
             if i < len(content):
-                result[i] = " "
+                result[i] = " "  # closing backtick
                 i += 1
             continue
         # Single-quoted string
