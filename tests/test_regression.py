@@ -52,13 +52,16 @@ def check(desc, cond):
         PASS += 1
     else:
         print(f"  [FAIL] {desc}")
+        detail = ""
         if _LAST_RUN and hasattr(_LAST_RUN, "returncode"):
             r = _LAST_RUN
             rc = r.returncode
             out = (r.stdout or "")[:300]
             err = (r.stderr or "")[:300]
+            detail = f" rc={rc} stdout={out!r} stderr={err!r}"
             print(f"    rc={rc} stdout={out!r} stderr={err!r}")
         FAIL += 1
+        raise AssertionError(desc + detail)
 
 
 _TMP_FILES = []
@@ -259,6 +262,30 @@ def test_hashline_parse_args():
         os.unlink(tmp)
 
 
+# 20. search.py - overlong pattern guard must apply before backend selection
+def test_search_long_pattern_guard_rg_and_python():
+    long_pat = "x" * 2001
+    # with rg in PATH (default on CI/dev machines that have rg)
+    r = _run_tool("search", long_pat, ".")
+    check("search long pattern rejected (default backend)", r.returncode != 0 and "too long" in (r.stderr or "").lower())
+    check("search long pattern no stdout noise (default backend)", "No matches found" not in (r.stdout or ""))
+
+    # force python fallback by removing rg from PATH
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
+    parts = env.get("PATH", "").split(os.pathsep)
+    env["PATH"] = os.pathsep.join([p for p in parts if not os.path.exists(os.path.join(p, "rg.exe")) and not os.path.exists(os.path.join(p, "rg"))])
+    r2 = subprocess.run(
+        [sys.executable, os.path.join(SRC_DIR, "search.py"), long_pat, "."],
+        capture_output=True, text=True, cwd=BASE_DIR, env=env, encoding="utf-8", errors="replace", check=False,
+    )
+    global _LAST_RUN
+    _LAST_RUN = r2
+    check("search long pattern rejected (python fallback)", r2.returncode != 0 and "too long" in (r2.stderr or "").lower())
+    check("search long pattern no stdout noise (python fallback)", "No matches found" not in (r2.stdout or ""))
+
+
 # ============================================================
 def main():
     print("\n  Bug-Hunt Regression Tests (19 fixes)")
@@ -283,9 +310,13 @@ def main():
         test_lint_injection,
         test_hashline_uppercase,
         test_hashline_parse_args,
+        test_search_long_pattern_guard_rg_and_python,
     ]
     for t in tests:
-        t()
+        try:
+            t()
+        except AssertionError:
+            pass
     for p in _TMP_FILES:
         try:
             os.unlink(p)

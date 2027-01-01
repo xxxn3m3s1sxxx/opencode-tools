@@ -273,6 +273,10 @@ def main() -> int:
         print(f"Path not found: {path}", file=sys.stderr)
         return 1
 
+    if len(pattern) > 1000:
+        print(f"Pattern too long ({len(pattern)} chars, max 1000)", file=sys.stderr)
+        return 1
+
     try:
         re.compile(pattern)
     except re.error as e:
