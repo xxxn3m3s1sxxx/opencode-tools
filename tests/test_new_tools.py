@@ -103,6 +103,14 @@ class TestFmt(unittest.TestCase):
         r = _run("fmt", "--root", "__nonexistent__")
         self.assertNotEqual(0, r.returncode)
 
+    def test_json_missing_root_returns_json_error(self):
+        missing = "__nonexistent_fmt_dir__"
+        r = _run("fmt", "--json", "--root", missing)
+        self.assertNotEqual(0, r.returncode)
+        data = json.loads(r.stdout)
+        self.assertIn("Directory not found", data.get("error", ""))
+        self.assertEqual(missing, data.get("root"))
+
 
 class TestChurn(unittest.TestCase):
     def test_version(self):
