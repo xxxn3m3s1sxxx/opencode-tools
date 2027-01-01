@@ -9,9 +9,11 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src'))
 from calltrace import (
+    _build_index,
     _find_call_chain,
     _find_callers,
     _find_enclosing_function,
+    _find_enclosing_function_cpp,
     _grep_occurrences,
     format_json,
     format_pretty,
@@ -310,3 +312,63 @@ def test_bar():
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestMissingFileResilience(unittest.TestCase):
+    def test_read_missing_file_raises_oserror(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_definitely_missing_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        from calltrace import _read_file
+        with self.assertRaises(OSError):
+            _read_file(missing)
+
+    def test_find_enclosing_function_missing_file_returns_none(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_enclosing_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        self.assertIsNone(_find_enclosing_function(missing, 1))
+
+    def test_find_enclosing_function_cpp_missing_file_returns_none(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_enclosing_zzzz.cpp')
+        if os.path.exists(missing):
+            os.remove(missing)
+        self.assertIsNone(_find_enclosing_function_cpp(missing, 1))
+
+    def test_build_index_skips_missing_file(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_index_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        idx = _build_index([missing])
+        self.assertEqual(idx, {})
+
+    def test_grep_occurrences_missing_file_returns_empty(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_grep_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        self.assertEqual(_grep_occurrences(missing, 'anything'), [])
+
+    def test_build_index_skips_missing_but_indexes_existing(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_mix_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False, encoding='utf-8') as f:
+            f.write('def present_symbol():\n    return 1\n')
+            existing = f.name
+        try:
+            idx = _build_index([missing, existing])
+            self.assertIn('present_symbol', idx)
+            files = [hit['file'] for hit in idx['present_symbol']]
+            self.assertIn(existing, files)
+        finally:
+            os.unlink(existing)
+
+    def test_cli_missing_file_symbol_no_crash(self):
+        missing = os.path.join(tempfile.gettempdir(), 'calltrace_missing_cli_zzzz.py')
+        if os.path.exists(missing):
+            os.remove(missing)
+        with tempfile.TemporaryDirectory() as td:
+            with open(os.path.join(td, 'ok.py'), 'w', encoding='utf-8') as f:
+                f.write('def ok():\n    return 1\n')
+            code, out = _run(['--root=' + td, missing])
+            self.assertIn(code, (0, 1))
+            self.assertNotIn('Traceback', out)
