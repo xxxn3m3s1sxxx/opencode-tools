@@ -173,10 +173,10 @@ echo.
 for %%t in (%TOOLS%) do (
     set "PYFILE=%%t"
     if "%%t"=="trace" set "PYFILE=calltrace"
-    if exist "%PROJECT%\!PYFILE!.py" (
-        python "%PROJECT%\!PYFILE!.py" --version >nul 2>&1
+    if exist "%OPCODE_DIR%\plugins\!PYFILE!.py" (
+        python "%OPCODE_DIR%\plugins\!PYFILE!.py" --version >nul 2>&1
         if !ERRORLEVEL! equ 0 (
-            for /f "tokens=*" %%v in ('python "%PROJECT%\!PYFILE!.py" --version 2^>^&1') do echo   %%t: %%v
+            for /f "tokens=*" %%v in ('python "%OPCODE_DIR%\plugins\!PYFILE!.py" --version 2^>^&1') do echo   %%t: %%v
         )
     )
 )
@@ -189,10 +189,10 @@ if exist "%~dp0pyproject.toml" (
     echo   (makes graph, lint, impact, ... available system-wide)
     echo.
 )
-echo   Test: python %PROJECT%\tests\test_hashline.py
+echo   Test: python "%OPCODE_DIR%\plugins\hashline.py" --version
 echo.
 
-goto :eof
+exit /b 0
 
 :dl
 set "DL_URL=%~1"

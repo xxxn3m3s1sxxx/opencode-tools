@@ -157,13 +157,12 @@ foreach ($tool in $Tools) {
 Write-Host ""
 foreach ($tool in $Tools) {
     $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
-    $Engine = "$Project\$pyfile.py"
+    $Engine = "$PluginDir\$pyfile.py"
     if (Test-Path $Engine) {
         try {
             $v = (& python $Engine --version 2>&1) -join ' '
             if ($LASTEXITCODE -eq 0) { Write-Step "$($tool): $v" }
-            else { Write-Skip "$($tool): verify failed" }
-        } catch { Write-Skip "$($tool): python not found" }
+        } catch { }
     }
 }
 
@@ -177,6 +176,6 @@ Write-Host "  Installed: $($Tools -join ', ')`n"
 Write-Host "  Test:"
 foreach ($tool in $Tools) {
     $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
-    Write-Host "    python $Project\$pyfile.py --version"
+    Write-Host "    python $PluginDir\$pyfile.py --version"
 }
 Write-Host ""

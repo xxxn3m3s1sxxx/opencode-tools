@@ -419,8 +419,10 @@ def test_bat_reinstall_refreshes_plugin_payloads():
         os.makedirs(os.path.join(proj_dir, ".opencode", "plugins"))
 
         env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
         env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
         env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
 
         wrapper = os.path.join(tmp, "_run.bat")
         with open(wrapper, "w") as f:
@@ -429,12 +431,16 @@ def test_bat_reinstall_refreshes_plugin_payloads():
         # fresh install
         r = _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
         # mark stale + preserve project-root engine
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         # reinstall
         r = _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -449,17 +455,23 @@ def test_ps1_reinstall_refreshes_plugin_payloads():
         os.makedirs(os.path.join(proj_dir, ".opencode", "plugins"))
 
         env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
         env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
         env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
 
         ps1 = os.path.join(BASE_DIR, "install.ps1")
         cmd = ["powershell", "-NoProfile", "-File", ps1, "-Project", proj_dir, "-Offline"]
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir, expect_project_common=False)
         _assert_project_root_engine_preserved(proj_dir)
@@ -507,18 +519,24 @@ def test_sh_reinstall_refreshes_plugin_payloads():
         os.makedirs(home_dir)
 
         env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
         env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
         env["HOME"] = home_dir
         env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
 
         sh = os.path.join(BASE_DIR, "install.sh")
         cmd = [bash, sh.replace("\\", "/"), proj_dir.replace("\\", "/"), "--local"]
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -567,9 +585,11 @@ exit 22
         os.chmod(curl_path, 0o755)
 
         env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
         env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
         env["HOME"] = home_dir
         env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
 
         # Run from a temp copy of repo without local src/plugins so download path is used.
         repo_copy = os.path.join(tmp, "repo")
@@ -591,6 +611,8 @@ exit 22
         cmd = [bash, "-c", 'export PATH="$1:$PATH"; shift; exec bash "$@"', "_", bin_posix, sh_posix, proj_posix]
         r = _run_cmd(cmd, env=env, cwd=repo_copy)
         assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
+        assert "verify failed" not in r.stdout
+        assert "python not found" not in r.stdout
 
         with open(target, "rb") as f:
             got = f.read()

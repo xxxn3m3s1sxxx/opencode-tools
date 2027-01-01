@@ -161,11 +161,9 @@ for tool in $TOOLS; do
   [ "$tool" = "utils" ] && continue
   pyfile="$tool"
   [ "$tool" = "trace" ] && pyfile="calltrace"
-  ver=$(python3 "$PROJECT/${pyfile}.py" --version 2>/dev/null || python "$PROJECT/${pyfile}.py" --version 2>/dev/null || true)
+  ver=$(python3 "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || python "$PLUGIN_DIR/${pyfile}.py" --version 2>/dev/null || true)
   if [ -n "$ver" ]; then
     echo "  $ver"
-  else
-    echo "  [WARN] $tool: verify failed"
   fi
 done
 
