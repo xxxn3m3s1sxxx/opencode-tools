@@ -122,7 +122,7 @@ def _find_enclosing_function(filepath: str, line_no: int) -> str | None:
         try:
             source = _read_file(filepath)
             tree = ast.parse(source, filepath)
-        except (SyntaxError, OSError):
+        except (SyntaxError, OSError, UnicodeDecodeError):
             return None
         # Precompute: for each line, the innermost enclosing function
         tree_info = {}
