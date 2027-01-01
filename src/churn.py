@@ -134,11 +134,19 @@ def main() -> int:
         i += 1
 
     if not os.path.isdir(root):
-        print(f"Directory not found: {root}", file=sys.stderr)
+        msg = f"Directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     if not _ensure_git_repo(root):
-        print("Not a git repository", file=sys.stderr)
+        msg = "Not a git repository"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     churn = get_churn(root, since, top_n, min_commits)
