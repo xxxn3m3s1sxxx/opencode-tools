@@ -143,7 +143,7 @@ def _py_find_definitions(filepath: str, symbol: str) -> list[dict[str, Any]]:
     try:
         source = _read_file(filepath)
         tree = ast.parse(source, filepath)
-    except SyntaxError:
+    except (OSError, SyntaxError):
         return matches
 
     for node in ast.walk(tree):
@@ -186,7 +186,7 @@ def _py_find_references(filepath: str, symbol: str) -> list[dict[str, Any]]:
     try:
         source = _read_file(filepath)
         tree = ast.parse(source, filepath)
-    except SyntaxError:
+    except (OSError, SyntaxError):
         return matches
 
     lines = source.split("\n")

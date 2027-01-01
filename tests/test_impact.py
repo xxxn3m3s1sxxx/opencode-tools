@@ -677,3 +677,32 @@ class shared:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestMissingFileResilience(unittest.TestCase):
+    """Missing/unreadable files should be skipped, not crash scans."""
+
+    def setUp(self):
+        self.tmpdir = tempfile.mkdtemp()
+        self.pyfile = os.path.join(self.tmpdir, "a.py")
+        with open(self.pyfile, "w", encoding="utf-8") as f:
+            f.write("def foo():\n    return 1\n\nx = foo()\n")
+
+    def tearDown(self):
+        import shutil
+
+        shutil.rmtree(self.tmpdir, ignore_errors=True)
+
+    def test_find_definition_missing_file_after_walk_returns_empty(self):
+        finder = ImpactAnalyzer(self.tmpdir)
+        finder._walk_files("all")  # populate cache
+        os.remove(self.pyfile)
+        result = finder.find_definition("foo")
+        self.assertEqual(result, [])
+
+    def test_find_references_missing_file_after_walk_returns_empty(self):
+        finder = ImpactAnalyzer(self.tmpdir)
+        finder._walk_files("all")  # populate cache
+        os.remove(self.pyfile)
+        result = finder.find_references("foo")
+        self.assertEqual(result, [])
