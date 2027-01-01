@@ -233,7 +233,11 @@ def main() -> int:
             i += 1
             continue
         if a.startswith("-"):
-            print(f"Unknown flag: {a}", file=sys.stderr)
+            msg = f"Unknown flag: {a}"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg, file=sys.stderr)
             return 1
         positional.append(a)
         i += 1
