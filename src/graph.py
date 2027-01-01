@@ -302,7 +302,11 @@ def main() -> int:
             i += 1
 
     if not os.path.isdir(root):
-        print(f"Root directory not found: {root}", file=sys.stderr)
+        msg = f"Root directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     graph = build_graph(root)
@@ -357,7 +361,11 @@ def main() -> int:
     if not os.path.exists(filepath):
         filepath = os.path.join(root, file_arg)
     if not os.path.exists(filepath):
-        print(f"File not found: {file_arg}", file=sys.stderr)
+        msg = f"File not found: {file_arg}"
+        if use_json:
+            print(json.dumps({"error": msg, "file": file_arg}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
     file_rel = _safe_relpath(os.path.abspath(filepath), root)
     edges = graph["edges"]
