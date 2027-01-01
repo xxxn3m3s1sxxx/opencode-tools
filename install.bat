@@ -93,16 +93,16 @@ for %%t in (%TOOLS%) do (
     if "%LOCAL%"=="1" (
         if exist "%~dp0plugins\!TSFILE!.ts" (
             copy /Y "%~dp0plugins\!TSFILE!.ts" "%OPCODE_DIR%\plugins\!TSFILE!.ts" >nul
-            echo     OK (local)
+            echo     OK - local
         ) else (
-            echo     SKIP (not found)
+            echo     SKIP - not found
         )
     ) else (
         call :dl "%REPO_BASE%/plugins/!TSFILE!.ts" "%OPCODE_DIR%\plugins\!TSFILE!.ts"
         if !ERRORLEVEL! equ 0 (
             echo     OK
         ) else (
-            echo     FAIL (!TSFILE!.ts - network or server error)
+            echo     FAIL !TSFILE!.ts - network or server error
         )
     )
 )
@@ -146,20 +146,20 @@ for %%t in (%TOOLS%) do (
         set "PYFILE=%%t"
         if "%%t"=="trace" set "PYFILE=calltrace"
         if not exist "%PROJECT%\!PYFILE!.py" (
-            echo   [%%t] engine (as !PYFILE!.py)...
+            echo   [%%t] engine - as !PYFILE!.py...
             if "%LOCAL%"=="1" (
                 if exist "%~dp0src\!PYFILE!.py" (
                     copy /Y "%~dp0src\!PYFILE!.py" "%PROJECT%\!PYFILE!.py" >nul
-                    echo     OK (local)
+                    echo     OK - local
                 ) else (
-                    echo     SKIP (not found)
+                    echo     SKIP - not found
                 )
             ) else (
                 call :dl "%REPO_BASE%/src/!PYFILE!.py" "%PROJECT%\!PYFILE!.py"
                 if !ERRORLEVEL! equ 0 (
                     echo     OK
                 ) else (
-                    echo     FAIL (!PYFILE!.py - network or server error)
+                    echo     FAIL !PYFILE!.py - network or server error
                 )
             )
         ) else (

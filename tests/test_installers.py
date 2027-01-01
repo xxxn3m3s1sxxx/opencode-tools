@@ -427,12 +427,14 @@ def test_bat_reinstall_refreshes_plugin_payloads():
             f.write(f'@echo off\ncall "{os.path.join(BASE_DIR, "install.bat")}" %*\n')
 
         # fresh install
-        _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
+        r = _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         # mark stale + preserve project-root engine
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
         # reinstall
-        _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
+        r = _run_cmd([wrapper, proj_dir, "/local"], env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -452,10 +454,12 @@ def test_ps1_reinstall_refreshes_plugin_payloads():
 
         ps1 = os.path.join(BASE_DIR, "install.ps1")
         cmd = ["powershell", "-NoProfile", "-File", ps1, "-Project", proj_dir, "-Offline"]
-        _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
-        _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir, expect_project_common=False)
         _assert_project_root_engine_preserved(proj_dir)
@@ -463,35 +467,37 @@ def test_ps1_reinstall_refreshes_plugin_payloads():
 
 def _find_bash():
     candidates = []
-    for p in [r"C:\Program Files\Git\bin\bash.exe", r"C:\Program Files\Git\usr\bin\bash.exe"]:
-        if os.path.exists(p):
-            candidates.append(p)
+    git = shutil.which("git")
+    if git:
+        groot = os.path.dirname(os.path.dirname(os.path.realpath(git)))
+        candidates.extend([os.path.join(groot, "bin", "bash.exe"), os.path.join(groot, "usr", "bin", "bash.exe")])
     w = shutil.which("bash")
     if w:
         candidates.append(w)
     for c in candidates:
+        if not c or not os.path.exists(c):
+            continue
         try:
             r = subprocess.run(
-                [c, "-c", "echo ok"],
+                [c, "-c", "uname -s"],
                 capture_output=True,
                 text=True,
                 timeout=10,
                 check=False,
                 creationflags=_win_creationflags(),
             )
-            if r.returncode == 0 and "ok" in r.stdout:
-                return c
         except OSError:
             continue
+        out = (r.stdout or "").strip()
+        if r.returncode == 0 and out.startswith(("MINGW", "MSYS")):
+            return c
     return None
 
 
 def test_sh_reinstall_refreshes_plugin_payloads():
     """install.sh refreshes plugin payloads but preserves existing project-root engine."""
     bash = _find_bash()
-    if not bash:
-        print("  [SKIP] bash not found")
-        return
+    assert bash, "Git Bash not found"
     with tempfile.TemporaryDirectory() as tmp:
         opcode_dir = os.path.join(tmp, "config", "opencode")
         proj_dir = os.path.join(tmp, "project")
@@ -507,10 +513,12 @@ def test_sh_reinstall_refreshes_plugin_payloads():
 
         sh = os.path.join(BASE_DIR, "install.sh")
         cmd = [bash, sh.replace("\\", "/"), proj_dir.replace("\\", "/"), "--local"]
-        _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
         _mark_plugin_payloads_stale(opcode_dir, proj_dir)
         _write_text(os.path.join(proj_dir, "verify.py"), "# ORIGINAL - should not be overwritten\n")
-        _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        r = _run_cmd(cmd, env=env, cwd=BASE_DIR)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
 
         _assert_plugin_payloads_refreshed(opcode_dir, proj_dir)
         _assert_project_root_engine_preserved(proj_dir)
@@ -519,9 +527,7 @@ def test_sh_reinstall_refreshes_plugin_payloads():
 def test_sh_failed_download_keeps_existing_and_cleans_tmp():
     """install.sh failed download must not clobber existing destination or leave tmp."""
     bash = _find_bash()
-    if not bash:
-        print("  [SKIP] bash not found")
-        return
+    assert bash, "Git Bash not found"
     with tempfile.TemporaryDirectory() as tmp:
         opcode_dir = os.path.join(tmp, "config", "opencode")
         proj_dir = os.path.join(tmp, "project")
@@ -583,7 +589,8 @@ exit 22
         if len(proj_posix) > 2 and proj_posix[1] == ":":
             proj_posix = "/" + proj_posix[0].lower() + proj_posix[2:]
         cmd = [bash, "-c", 'export PATH="$1:$PATH"; shift; exec bash "$@"', "_", bin_posix, sh_posix, proj_posix]
-        _run_cmd(cmd, env=env, cwd=repo_copy)
+        r = _run_cmd(cmd, env=env, cwd=repo_copy)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-300:]
 
         with open(target, "rb") as f:
             got = f.read()
