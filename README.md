@@ -1,7 +1,7 @@
 # OpenCode Tools — Low-Latency Repository Analysis & AI Coding Assistants
 
 [![Tools](https://img.shields.io/static/v1?label=tools&message=20&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/releases/tag/v0.5.3)
-[![Tests](https://img.shields.io/static/v1?label=tests&message=331%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/static/v1?label=tests&message=338%20passing&color=brightgreen)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
 [![CI](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xxxn3m3s1sxxx/opencode-tools/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/static/v1?label=python&message=3.11%2B&color=blue)](https://github.com/xxxn3m3s1sxxx/opencode-tools)
 [![License](https://img.shields.io/static/v1?label=license&message=MIT&color=green)](LICENSE)
@@ -175,11 +175,11 @@ python tests/smoke_test.py  # Smoke test all tools
 
 ## Test Status
 
-Verified in a fresh temp clone/venv on 2026-12-31 (`python -m pytest -q`, Python 3.14.3, Windows): **331 passed in 92.50s**.
+Verified in a fresh temp clone/venv on 2027-01-01 after merging PR #4 (O1) and PR #5 (O2) (`python -m pytest -q -W default -p no:cacheprovider`, Python 3.14.3, Windows): **338 passed in 69.19s (0 warnings)**.
 
 ```text
-$ python -m pytest -q
-331 passed in 92.50s
+$ python -m pytest -q -W default -p no:cacheprovider
+338 passed in 69.19s (0:01:09)
 ```
 
 | Suite (test files) | Collected tests |
@@ -195,9 +195,9 @@ $ python -m pytest -q
 | test_hashline.py | 19 |
 | test_regression.py | 19 |
 | test_lint.py | 17 |
-| test_search.py | 14 |
+| test_search.py | 21 |
 | test_installers.py | 6 |
-| **Total** | **331** |
+| **Total** | **338** |
 
 ## Project Structure
 
