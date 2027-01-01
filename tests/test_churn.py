@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Test suite for churn.py CLI."""
 
 import json
