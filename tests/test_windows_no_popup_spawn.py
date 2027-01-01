@@ -10,7 +10,6 @@ Covers Issue #50 acceptance criteria:
 from __future__ import annotations
 
 import ast
-import os
 import sys
 import unittest
 from pathlib import Path
@@ -49,7 +48,7 @@ def _ts_spawn_calls_without_windowshide(text: str) -> list[str]:
         # skip import lines/comments by looking backward on the same line
         line_start = text.rfind("\n", 0, start) + 1
         prefix = text[line_start:start].strip()
-        if prefix.startswith("import ") or prefix.startswith("//"):
+        if prefix.startswith(("import ", "//")):
             i = start + len(needle)
             continue
         depth = 0
@@ -111,7 +110,7 @@ class TestNoPopupSpawnFlags(unittest.TestCase):
                     break
                 line_start = text.rfind("\n", 0, start) + 1
                 prefix = text[line_start:start].strip()
-                if not (prefix.startswith("import ") or prefix.startswith("//")):
+                if not prefix.startswith(("import ", "//")):
                     total += 1
                 i = start + len("spawnSync(")
         self.assertEqual(22, total)
@@ -135,12 +134,12 @@ class TestNoPopupSpawnFlags(unittest.TestCase):
     def test_runtime_creationflags_non_nt_is_zero_no_real_subprocess(self):
         # Simulated POSIX: no AttributeError, creationflags == 0, no real process started.
         import subprocess
+
         import churn
 
         fake = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="ok\n", stderr="")
-        with mock.patch.object(subprocess, "run", return_value=fake) as run_mock:
-            with mock.patch.object(churn.os, "name", "posix"):
-                out = churn._run(["git", "status"], cwd=".")
+        with mock.patch.object(subprocess, "run", return_value=fake) as run_mock, mock.patch.object(churn.os, "name", "posix"):
+            out = churn._run(["git", "status"], cwd=".")
         self.assertEqual("ok\n", out)
         self.assertTrue(run_mock.called)
         kwargs = run_mock.call_args.kwargs
@@ -150,14 +149,17 @@ class TestNoPopupSpawnFlags(unittest.TestCase):
     def test_runtime_creationflags_nt_is_nonzero_no_real_subprocess(self):
         # Simulated Windows: creationflags != 0, no real process started.
         import subprocess
+
         import churn
 
         fake = subprocess.CompletedProcess(args=["git"], returncode=0, stdout="ok\n", stderr="")
         sentinel = 0x08000000  # CREATE_NO_WINDOW
-        with mock.patch.object(subprocess, "run", return_value=fake) as run_mock:
-            with mock.patch.object(churn.os, "name", "nt"):
-                with mock.patch.object(subprocess, "CREATE_NO_WINDOW", sentinel, create=True):
-                    out = churn._run(["git", "status"], cwd=".")
+        with (
+            mock.patch.object(subprocess, "run", return_value=fake) as run_mock,
+            mock.patch.object(churn.os, "name", "nt"),
+            mock.patch.object(subprocess, "CREATE_NO_WINDOW", sentinel, create=True),
+        ):
+            out = churn._run(["git", "status"], cwd=".")
         self.assertEqual("ok\n", out)
         self.assertTrue(run_mock.called)
         kwargs = run_mock.call_args.kwargs
