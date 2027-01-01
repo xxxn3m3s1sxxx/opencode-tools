@@ -737,7 +737,7 @@ class ImpactAnalyzer:
                 try:
                     source = _read_file(d["file"])
                     tree = ast.parse(source, d["file"])
-                except SyntaxError:
+                except (OSError, SyntaxError):
                     continue
 
                 # Find the function/class node
