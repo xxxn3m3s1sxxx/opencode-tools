@@ -125,7 +125,11 @@ def main() -> int:
                 root = args[idx]
 
     if not os.path.isdir(root):
-        print(f"Directory not found: {root}", file=sys.stderr)
+        msg = f"Directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     results: list[dict[str, Any]] = []
