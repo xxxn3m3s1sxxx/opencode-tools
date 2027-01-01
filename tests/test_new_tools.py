@@ -165,6 +165,14 @@ class TestReport(unittest.TestCase):
         r = _run("report", "--root", "__nonexistent__")
         self.assertNotEqual(0, r.returncode)
 
+    def test_json_missing_root_returns_json_error(self):
+        missing = "__nonexistent_report_dir__"
+        r = _run("report", "--json", "--root", missing)
+        self.assertNotEqual(0, r.returncode)
+        data = json.loads(r.stdout)
+        self.assertIn("Directory not found", data.get("error", ""))
+        self.assertEqual(missing, data.get("root"))
+
 
     def test_output_file(self):
         with tempfile.TemporaryDirectory() as tmp:
