@@ -454,6 +454,14 @@ def main() -> int:
     depth = 2
     mode = "both"
 
+    def _emit_error(msg: str, *, err: bool = False) -> None:
+        if use_json:
+            print(json.dumps({"error": msg}))
+        elif err:
+            print(msg, file=sys.stderr)
+        else:
+            print(msg)
+
     clean_args = []
     i = 0
     while i < len(args):
@@ -476,7 +484,7 @@ def main() -> int:
             try:
                 depth = int(args[i + 1])
             except ValueError:
-                print(f"Invalid --depth value: {args[i + 1]}", file=sys.stderr)
+                _emit_error(f"Invalid --depth value: {args[i + 1]}", err=True)
                 return 1
             i += 2
             continue
@@ -497,13 +505,13 @@ def main() -> int:
             i += 1
             continue
         if a.startswith("--"):
-            print(f"Unknown flag: {a}")
+            _emit_error(f"Unknown flag: {a}")
             return 1
         clean_args.append(a)
         i += 1
 
     if not clean_args:
-        print("Usage: trace <symbol> [options]")
+        _emit_error("Usage: trace <symbol> [options]")
         return 1
 
     symbol_raw = clean_args[0]
@@ -521,7 +529,7 @@ def main() -> int:
             if inferred:
                 symbol = inferred
             else:
-                print(f"Could not infer symbol at {filepath}:{line_no}", file=sys.stderr)
+                _emit_error(f"Could not infer symbol at {filepath}:{line_no}", err=True)
                 return 1
         except ValueError:
             symbol = symbol_raw
