@@ -102,7 +102,11 @@ def main() -> int:
         return 0
 
     if not os.path.isdir(root_dir):
-        print(f"Root directory not found: {root_dir}", file=sys.stderr)
+        msg = f"Root directory not found: {root_dir}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root_dir}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     files = _walk_files(root_dir, LANGUAGE_EXTS.get(lang))
