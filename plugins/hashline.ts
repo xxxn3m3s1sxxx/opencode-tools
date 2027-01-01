@@ -27,7 +27,7 @@ function strip(e: any): string {
 }
 
 function runPy(python: string, hlPy: string, args: string[]): string {
-  const proc = spawnSync(python, [hlPy, ...args], { encoding: "utf-8", timeout: CMD_TIMEOUT })
+  const proc = spawnSync(python, [hlPy, ...args], { encoding: "utf-8", timeout: CMD_TIMEOUT, windowsHide: true })
   if (proc.error) throw proc.error
   if (proc.status !== 0) throw new Error(String(proc.stderr || proc.stdout || `exit ${proc.status}`).trim())
   return String(proc.stdout || "").trim()
@@ -48,7 +48,7 @@ export default {
     let ok = false
     if (hlPy) {
       try {
-        const proc = spawnSync(python, [hlPy], { encoding: "utf-8", timeout: CMD_TIMEOUT })
+        const proc = spawnSync(python, [hlPy], { encoding: "utf-8", timeout: CMD_TIMEOUT, windowsHide: true })
         ok = !proc.error && proc.status === 1
       } catch { ok = false }
     }

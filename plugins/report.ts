@@ -20,7 +20,7 @@ Usage:
             const cwd = ctx?.cwd || process.cwd();
             const raw = command.trim().replace(/^report\s+/, "");
             const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("report.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 300000 });
+            const proc = spawnSync(detectPython(), [findToolPy("report.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 300000 , windowsHide: true });
             if (proc.error) throw proc.error;
             if (proc.status !== 0) {
               const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);

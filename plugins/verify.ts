@@ -29,7 +29,7 @@ Examples:
             const cwd = ctx?.cwd || process.cwd();
             const raw = command.trim().replace(/^verify(?:\.py)?\s+/, "");
             const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("verify.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 });
+            const proc = spawnSync(detectPython(), [findToolPy("verify.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
             if (proc.error) throw proc.error;
             const output = (proc.stdout || "").trim();
             const err = (proc.stderr || "").trim();

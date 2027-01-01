@@ -72,6 +72,7 @@ def _git_log(*args: str, cwd: str | None = None) -> str:
             timeout=15,
             cwd=cwd,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         if r.returncode != 0:
             print(f"git error: {r.stderr.strip()}", file=sys.stderr)
@@ -182,6 +183,7 @@ def main() -> int:
             encoding="utf-8",
             timeout=5,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         if _r.returncode == 0:
             cwd = _r.stdout.strip()

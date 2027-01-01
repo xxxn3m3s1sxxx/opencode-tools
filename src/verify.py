@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import os
 import subprocess
 import sys
 from typing import Any
@@ -119,7 +120,11 @@ def cmd_diff(filepath: str, staged: bool = False, context_lines: int = 3) -> dic
     try:
         # Check if file is git-tracked
         ls = subprocess.run(
-            ["git", "ls-files", "--error-unmatch", filepath], capture_output=True, timeout=5, check=False
+            ["git", "ls-files", "--error-unmatch", filepath],
+            capture_output=True,
+            timeout=5,
+            check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         if ls.returncode != 0:
             return {"status": "ok", "check": "diff", "file": filepath, "diff": "(not a git repo or file not tracked)"}
@@ -127,7 +132,13 @@ def cmd_diff(filepath: str, staged: bool = False, context_lines: int = 3) -> dic
         if staged:
             cmd.append("--cached")
         cmd.extend(["--", filepath])
-        result = subprocess.run(cmd, capture_output=True, timeout=10, check=False)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            timeout=10,
+            check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
+        )
         stdout = result.stdout.decode("utf-8", errors="replace")
         stderr = result.stderr.decode("utf-8", errors="replace")
         if result.returncode != 0:

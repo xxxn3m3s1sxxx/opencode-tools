@@ -51,7 +51,7 @@ export function detectPython(): string {
     : [["python3"], ["python"], ["py", "-3"], ["py"]]
   for (const [cmd, ...args] of candidates) {
     try {
-      const r = spawnSync(cmd, [...args, "-c", "import sys; print(sys.executable)"], { encoding: "utf-8", timeout: 3000 })
+      const r = spawnSync(cmd, [...args, "-c", "import sys; print(sys.executable)"], { encoding: "utf-8", timeout: 3000, windowsHide: true })
       if (r.status === 0 && !r.error) {
         const fp = (r.stdout || "").trim().split(/\r?\n/)[0].trim()
         if (fp) { _pythonCache.set(key, fp); return fp }

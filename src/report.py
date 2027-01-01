@@ -37,6 +37,7 @@ def _run_tool(tool: str, args: list[str], root: str, timeout: int = 120) -> dict
             timeout=timeout,
             cwd=root,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         elapsed = round(time.time() - start, 2)
         return {

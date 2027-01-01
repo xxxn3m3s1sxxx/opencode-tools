@@ -74,7 +74,15 @@ def _detect_cmd(root: str = ".") -> str | None:
 def _run_command(cmd: list[str], root: str) -> tuple[str, str, int]:
     try:
         r = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, cwd=root, check=False
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            cwd=root,
+            check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         return r.stdout, r.stderr, r.returncode
     except FileNotFoundError:
@@ -207,7 +215,12 @@ def main() -> int:
             for candidate in [["ruff", "check"], [_NPX, "eslint", "."], [_NPX, "tsc", "--noEmit"]]:
                 try:
                     r = subprocess.run(
-                        [candidate[0], "--version"], capture_output=True, timeout=5, cwd=root, check=False
+                        [candidate[0], "--version"],
+                        capture_output=True,
+                        timeout=5,
+                        cwd=root,
+                        check=False,
+                        creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
                     )
                     if r.returncode == 0:
                         cmd = candidate

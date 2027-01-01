@@ -27,7 +27,7 @@ Examples:
             const cwd = ctx?.cwd || process.cwd();
             const raw = command.trim().replace(/^graph\s+/, "");
             const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("graph.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 });
+            const proc = spawnSync(detectPython(), [findToolPy("graph.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
             if (proc.error) throw proc.error;
             if (proc.status !== 0) {
               const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);

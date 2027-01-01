@@ -34,6 +34,7 @@ def _run(cmd: list[str], cwd: str, timeout: int = 60) -> str:
             timeout=timeout,
             cwd=cwd,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         if r.returncode != 0:
             return ""
