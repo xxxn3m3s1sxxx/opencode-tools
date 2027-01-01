@@ -1037,6 +1037,9 @@ def main() -> int:
         clean_args.append(a)
 
     if not clean_args:
+        if use_json:
+            print(json.dumps({"error": "Missing symbol or command"}))
+            return 1
         print(__doc__.strip())
         return 0
 
@@ -1053,7 +1056,11 @@ def main() -> int:
     # Parse command
     if cmd in ("def", "definition"):
         if len(clean_args) < 2:
-            print("usage: impact def <symbol>")
+            msg = "usage: impact def <symbol>"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         symbol = clean_args[1]
         defs = analyzer.find_definition(symbol, lang)
@@ -1065,7 +1072,11 @@ def main() -> int:
 
     elif cmd in ("ref", "refs", "references"):
         if len(clean_args) < 2:
-            print("usage: impact refs <symbol>")
+            msg = "usage: impact refs <symbol>"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         symbol = clean_args[1]
         refs = analyzer.find_references(symbol, lang)
@@ -1077,7 +1088,11 @@ def main() -> int:
 
     elif cmd in ("test", "tests"):
         if len(clean_args) < 2:
-            print("usage: impact tests <symbol>")
+            msg = "usage: impact tests <symbol>"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         symbol = clean_args[1]
         tests = analyzer.find_tests(symbol, lang)
@@ -1089,12 +1104,20 @@ def main() -> int:
 
     elif cmd in ("file",):
         if len(clean_args) < 2:
-            print("usage: impact file <path>")
+            msg = "usage: impact file <path>"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         filepath = clean_args[1]
         resolved = filepath if os.path.exists(filepath) else os.path.join(analyzer.root, filepath)
         if not os.path.exists(resolved):
-            print(f"File not found: {filepath}")
+            msg = f"File not found: {filepath}"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         defs = analyzer.find_all_defs_in_file(resolved)
         if use_json:
@@ -1109,7 +1132,11 @@ def main() -> int:
 
     elif cmd in ("graph", "callees"):
         if len(clean_args) < 2:
-            print("usage: impact graph <symbol>")
+            msg = "usage: impact graph <symbol>"
+            if use_json:
+                print(json.dumps({"error": msg}))
+            else:
+                print(msg)
             return 1
         symbol = clean_args[1]
         defs = analyzer.find_definition(symbol, lang)
@@ -1141,7 +1168,11 @@ def main() -> int:
                     if inferred:
                         symbol = inferred
                     else:
-                        print(f"Cannot infer symbol at {cmd}")
+                        msg = f"Cannot infer symbol at {cmd}"
+                        if use_json:
+                            print(json.dumps({"error": msg}))
+                        else:
+                            print(msg)
                         return 1
 
         defs = analyzer.find_definition(symbol, lang)
