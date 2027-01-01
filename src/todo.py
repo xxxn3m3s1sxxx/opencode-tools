@@ -157,7 +157,11 @@ def main() -> int:
         i += 1
 
     if not os.path.isdir(root) and single_file is None:
-        print(f"Directory not found: {root}", file=sys.stderr)
+        msg = f"Directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     markers = scan(root, single_file)
