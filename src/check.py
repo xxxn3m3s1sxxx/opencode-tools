@@ -35,6 +35,7 @@ def _run(cmd: list[str], cwd: str, timeout: int = 120) -> tuple[str, int]:
             timeout=timeout,
             cwd=cwd,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         return (r.stdout + r.stderr).strip(), r.returncode
     except FileNotFoundError:

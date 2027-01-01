@@ -543,7 +543,12 @@ class ImpactAnalyzer:
         """Auto-detect project root via git."""
         try:
             result = subprocess.run(
-                ["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5, check=False
+                ["git", "rev-parse", "--show-toplevel"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+                creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
             )
             if result.returncode == 0:
                 return result.stdout.strip()

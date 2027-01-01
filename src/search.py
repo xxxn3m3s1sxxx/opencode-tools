@@ -32,7 +32,14 @@ MAX_FILE_SIZE = 50 * 1024 * 1024  # skip files > 50MB
 
 def _has_rg() -> bool:
     try:
-        r = subprocess.run(["rg", "--version"], capture_output=True, text=True, timeout=5, check=False)
+        r = subprocess.run(
+            ["rg", "--version"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
+        )
         return r.returncode == 0
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return False
@@ -46,7 +53,16 @@ def _rg_search(pattern: str, path: str, include: str | None, context: int) -> li
         cmd.extend(["-C", str(context)])
     cmd.extend(["-e", pattern])
     cmd.extend(["--", path])
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
+    r = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=30,
+        check=False,
+        creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
+    )
     if r.returncode == 1:
         return []
     if r.returncode not in (0, 1):

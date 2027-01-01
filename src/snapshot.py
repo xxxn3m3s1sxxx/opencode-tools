@@ -54,6 +54,7 @@ def _run(cmd: list[str], cwd: str | None = None, timeout: int = 30) -> str:
             timeout=timeout,
             cwd=cwd,
             check=False,
+            creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
         )
         return (r.stdout or r.stderr).strip()
     except (FileNotFoundError, subprocess.TimeoutExpired):
@@ -237,6 +238,7 @@ def try_mempalace_mine(filepath: str) -> bool:
                 text=True,
                 timeout=30,
                 check=False,
+                creationflags=(subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0),
             )
             return r.returncode == 0
     return False
