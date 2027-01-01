@@ -244,7 +244,11 @@ def main() -> int:
             lang = a.split("=", 1)[1]
 
     if not os.path.isdir(root):
-        print(f"Directory not found: {root}", file=sys.stderr)
+        msg = f"Directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
         return 1
 
     exts_map: dict[str, set[str]] = {
