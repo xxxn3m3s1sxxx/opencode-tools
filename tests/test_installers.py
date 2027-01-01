@@ -922,8 +922,8 @@ def test_sh_cli_args_local_and_uninstall():
     with tempfile.TemporaryDirectory() as tmp:
         copy_dir = os.path.join(tmp, "copy")
         _make_local_copy(copy_dir)
-        proj1 = os.path.join(tmp, "proj1")
-        proj2 = os.path.join(tmp, "proj2")
+        proj1 = os.path.realpath(os.path.join(tmp, "proj1"))
+        proj2 = os.path.realpath(os.path.join(tmp, "proj2"))
         os.makedirs(proj1); os.makedirs(proj2); _git_init(proj1); _git_init(proj2)
         home = os.path.join(tmp, "home"); os.makedirs(home)
         env = os.environ.copy(); env.pop("PYTHONPATH", None)
@@ -985,8 +985,8 @@ def test_bat_cli_args_local_and_uninstall():
     with tempfile.TemporaryDirectory() as tmp:
         copy_dir = os.path.join(tmp, "copy")
         _make_local_copy(copy_dir)
-        proj1 = os.path.join(tmp, "proj1")
-        proj2 = os.path.join(tmp, "proj2")
+        proj1 = os.path.realpath(os.path.join(tmp, "proj1"))
+        proj2 = os.path.realpath(os.path.join(tmp, "proj2"))
         os.makedirs(proj1); os.makedirs(proj2); _git_init(proj1); _git_init(proj2)
         env = os.environ.copy(); env.pop("PYTHONPATH", None)
         env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp
