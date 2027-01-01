@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# OpenCode Tools — Linux/macOS installer
+# OpenCode Tools - Linux/macOS installer
 # Installs all OpenCode plugin tools in one command.
 #
 # Usage:
 #   ./install.sh
 #   ./install.sh /path/to/project
+#   ./install.sh --local
+#   ./install.sh --uninstall
 
 set -euo pipefail
 
@@ -14,17 +16,60 @@ TOOLS="utils hashline impact verify trace rename graph changelog search lint ref
 # --- Detect local mode ---
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL=false
+UNINSTALL=false
+PROJECT=""
 for arg in "$@"; do
-  [ "$arg" = "--local" ] || [ "$arg" = "-local" ] && LOCAL=true
-  [ "$arg" = "--uninstall" ] || [ "$arg" = "-uninstall" ] && { echo ""; echo "  Uninstalling..."; rm -rf "$PLUGIN_DIR"; rm -rf "$PROJECT/.opencode/plugins"; for t in $TOOLS; do [ "$t" = "utils" ] && continue; pyf="$t"; [ "$t" = "trace" ] && pyf="calltrace"; rm -f "$PROJECT/$pyf.py"; done; echo "  Uninstall complete."; exit 0; }
+  case "$arg" in
+    --local|-local)
+      LOCAL=true
+      ;;
+    --uninstall|-uninstall)
+      UNINSTALL=true
+      ;;
+    -*)
+      ;;
+    *)
+      if [ -z "$PROJECT" ]; then
+        PROJECT="$arg"
+      fi
+      ;;
+  esac
 done
+
 OPCODE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
 PLUGIN_DIR="$OPCODE_DIR/plugins"
 
 # Detect project root
-PROJECT="${1:-}"
 if [ -z "$PROJECT" ]; then
   PROJECT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+fi
+
+if [ "$UNINSTALL" = true ]; then
+  echo ""
+  echo "  Uninstalling..."
+  if [ -d "$PLUGIN_DIR" ]; then
+    rm -f "$PLUGIN_DIR/utils.ts" "$PLUGIN_DIR/common.py"
+    for t in $TOOLS; do
+      tsf="$t"; [ "$t" = "trace" ] && tsf="calltrace"
+      rm -f "$PLUGIN_DIR/${tsf}.ts"
+      if [ "$t" != "utils" ]; then
+        pyf="$t"; [ "$t" = "trace" ] && pyf="calltrace"
+        rm -f "$PLUGIN_DIR/${pyf}.py"
+      fi
+    done
+    rmdir "$PLUGIN_DIR" 2>/dev/null || true
+  fi
+  PROJECT_PLUGIN_DIR="$PROJECT/.opencode/plugins"
+  if [ -d "$PROJECT_PLUGIN_DIR" ]; then
+    rm -f "$PROJECT_PLUGIN_DIR/utils.ts" "$PROJECT_PLUGIN_DIR/common.py"
+    for t in $TOOLS; do
+      tsf="$t"; [ "$t" = "trace" ] && tsf="calltrace"
+      rm -f "$PROJECT_PLUGIN_DIR/${tsf}.ts"
+    done
+    rmdir "$PROJECT_PLUGIN_DIR" 2>/dev/null || true
+  fi
+  echo "  Uninstall complete."
+  exit 0
 fi
 
 echo ""

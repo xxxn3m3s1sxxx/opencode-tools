@@ -84,23 +84,47 @@ function Install-File($src, $dest, $name) {
 # --- Uninstall ---
 if ($Uninstall) {
     Write-Host "  Uninstalling...`n"
-    $Dirs = @("$OpencodeDir\plugins", "$Project\.opencode\plugins")
-    foreach ($d in $Dirs) {
-        if (Test-Path $d) {
-            Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue
-            Write-Step "Removed $d"
+    $GlobalDir = "$OpencodeDir\plugins"
+    if (Test-Path -LiteralPath $GlobalDir) {
+        $ownGlobal = @("utils.ts", "common.py")
+        foreach ($tool in $Tools) {
+            $tsfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
+            $ownGlobal += "$tsfile.ts"
+            $pyfile = $tsfile
+            $ownGlobal += "$pyfile.py"
+        }
+        foreach ($name in $ownGlobal | Select-Object -Unique) {
+            $p = Join-Path $GlobalDir $name
+            if (Test-Path -LiteralPath $p) {
+                Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+            }
+        }
+        $remaining = @(Get-ChildItem -LiteralPath $GlobalDir -Force -ErrorAction SilentlyContinue)
+        if ($remaining.Count -eq 0) {
+            Remove-Item -LiteralPath $GlobalDir -Force -ErrorAction SilentlyContinue
         }
     }
-    # Engine files (project root)
-    foreach ($tool in $Tools) {
-        $pyfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
-        $ep = "$Project\$pyfile.py"
-        if (Test-Path $ep) {
-            Remove-Item -LiteralPath $ep -Force -ErrorAction SilentlyContinue
-            Write-Step "Removed $ep"
+
+    $ProjectPluginDir = Join-Path $Project ".opencode\plugins"
+    if (Test-Path -LiteralPath $ProjectPluginDir) {
+        $ownProject = @("utils.ts", "common.py")
+        foreach ($tool in $Tools) {
+            $tsfile = if ($tool -eq "trace") { "calltrace" } else { $tool }
+            $ownProject += "$tsfile.ts"
+        }
+        foreach ($name in $ownProject | Select-Object -Unique) {
+            $p = Join-Path $ProjectPluginDir $name
+            if (Test-Path -LiteralPath $p) {
+                Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue
+            }
+        }
+        $remaining = @(Get-ChildItem -LiteralPath $ProjectPluginDir -Force -ErrorAction SilentlyContinue)
+        if ($remaining.Count -eq 0) {
+            Remove-Item -LiteralPath $ProjectPluginDir -Force -ErrorAction SilentlyContinue
         }
     }
-    Write-Host "`n  Uninstall complete.`n"
+
+    Write-Host "  Uninstall complete.`n"
     return
 }
 
