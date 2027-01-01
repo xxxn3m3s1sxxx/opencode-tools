@@ -706,3 +706,17 @@ class TestMissingFileResilience(unittest.TestCase):
         os.remove(self.pyfile)
         result = finder.find_references("foo")
         self.assertEqual(result, [])
+
+    def test_find_callees_missing_file_after_definition_lookup_returns_empty(self):
+        finder = ImpactAnalyzer(self.tmpdir)
+        real = finder.find_definition
+
+        def once_then_missing(symbol, lang="all"):
+            defs = real(symbol, lang)
+            os.remove(self.pyfile)
+            finder.find_definition = real
+            return defs
+
+        finder.find_definition = once_then_missing
+        result = finder.find_callees("foo")
+        self.assertEqual(result, [])
