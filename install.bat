@@ -80,9 +80,7 @@ REM --- Copy common.py (shared dependency) ---
 if "%LOCAL%"=="1" (
     if exist "%~dp0src\common.py" copy /Y "%~dp0src\common.py" "%OPCODE_DIR%\plugins\common.py" >nul
 ) else (
-    if not exist "%OPCODE_DIR%\plugins\common.py" (
-        powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/src/common.py' -OutFile '%OPCODE_DIR%\plugins\common.py' -UseBasicParsing" >nul
-    )
+    call :dl "%REPO_BASE%/src/common.py" "%OPCODE_DIR%\plugins\common.py"
 )
 
 if "%LOCAL%"=="1" (
@@ -100,11 +98,11 @@ for %%t in (%TOOLS%) do (
             echo     SKIP (not found)
         )
     ) else (
-        powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/plugins/!TSFILE!.ts' -OutFile '%OPCODE_DIR%\plugins\!TSFILE!.ts' -UseBasicParsing" >nul
-        if exist "%OPCODE_DIR%\plugins\!TSFILE!.ts" (
+        call :dl "%REPO_BASE%/plugins/!TSFILE!.ts" "%OPCODE_DIR%\plugins\!TSFILE!.ts"
+        if !ERRORLEVEL! equ 0 (
             echo     OK
         ) else (
-            echo     FAIL (!TSFILE!.ts — network or server error)
+            echo     FAIL (!TSFILE!.ts - network or server error)
         )
     )
 )
@@ -113,23 +111,19 @@ REM --- Install to .opencode\plugins (project-local, auto-discovered) ---
 if not exist "%PROJECT%\.opencode\plugins" mkdir "%PROJECT%\.opencode\plugins"
 
 REM --- Copy common.py to project-local ---
-if not exist "%PROJECT%\.opencode\plugins\common.py" (
-    if "%LOCAL%"=="1" (
-        if exist "%~dp0src\common.py" copy /Y "%~dp0src\common.py" "%PROJECT%\.opencode\plugins\common.py" >nul
-    ) else (
-        powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/src/common.py' -OutFile '%PROJECT%\.opencode\plugins\common.py' -UseBasicParsing" >nul
-    )
+if "%LOCAL%"=="1" (
+    if exist "%~dp0src\common.py" copy /Y "%~dp0src\common.py" "%PROJECT%\.opencode\plugins\common.py" >nul
+) else (
+    call :dl "%REPO_BASE%/src/common.py" "%PROJECT%\.opencode\plugins\common.py"
 )
 
 for %%t in (%TOOLS%) do (
     set "TSFILE=%%t"
     if "%%t"=="trace" set "TSFILE=calltrace"
-    if not exist "%PROJECT%\.opencode\plugins\!TSFILE!.ts" (
-        if "%LOCAL%"=="1" (
-            if exist "%~dp0plugins\!TSFILE!.ts" copy /Y "%~dp0plugins\!TSFILE!.ts" "%PROJECT%\.opencode\plugins\!TSFILE!.ts" >nul
-        ) else (
-            powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/plugins/!TSFILE!.ts' -OutFile '%PROJECT%\.opencode\plugins\!TSFILE!.ts' -UseBasicParsing" >nul
-        )
+    if "%LOCAL%"=="1" (
+        if exist "%~dp0plugins\!TSFILE!.ts" copy /Y "%~dp0plugins\!TSFILE!.ts" "%PROJECT%\.opencode\plugins\!TSFILE!.ts" >nul
+    ) else (
+        call :dl "%REPO_BASE%/plugins/!TSFILE!.ts" "%PROJECT%\.opencode\plugins\!TSFILE!.ts"
     )
 )
 
@@ -138,12 +132,10 @@ for %%t in (%TOOLS%) do (
     if not "%%t"=="utils" (
         set "PYFILE=%%t"
         if "%%t"=="trace" set "PYFILE=calltrace"
-        if not exist "%OPCODE_DIR%\plugins\!PYFILE!.py" (
-            if "%LOCAL%"=="1" (
-                if exist "%~dp0src\!PYFILE!.py" copy /Y "%~dp0src\!PYFILE!.py" "%OPCODE_DIR%\plugins\!PYFILE!.py" >nul
-            ) else (
-                powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/src/!PYFILE!.py' -OutFile '%OPCODE_DIR%\plugins\!PYFILE!.py' -UseBasicParsing" >nul
-            )
+        if "%LOCAL%"=="1" (
+            if exist "%~dp0src\!PYFILE!.py" copy /Y "%~dp0src\!PYFILE!.py" "%OPCODE_DIR%\plugins\!PYFILE!.py" >nul
+        ) else (
+            call :dl "%REPO_BASE%/src/!PYFILE!.py" "%OPCODE_DIR%\plugins\!PYFILE!.py"
         )
     )
 )
@@ -163,11 +155,11 @@ for %%t in (%TOOLS%) do (
                     echo     SKIP (not found)
                 )
             ) else (
-                powershell -Command "$ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri '%REPO_BASE%/src/!PYFILE!.py' -OutFile '%PROJECT%\!PYFILE!.py' -UseBasicParsing" >nul
-                if exist "%PROJECT%\!PYFILE!.py" (
+                call :dl "%REPO_BASE%/src/!PYFILE!.py" "%PROJECT%\!PYFILE!.py"
+                if !ERRORLEVEL! equ 0 (
                     echo     OK
                 ) else (
-                    echo     FAIL (!PYFILE!.py — network or server error)
+                    echo     FAIL (!PYFILE!.py - network or server error)
                 )
             )
         ) else (
@@ -199,3 +191,15 @@ if exist "%~dp0pyproject.toml" (
 )
 echo   Test: python %PROJECT%\tests\test_hashline.py
 echo.
+
+goto :eof
+
+:dl
+set "DL_URL=%~1"
+set "DL_DST=%~2"
+set "DL_TMP=%~2.tmp"
+if exist "%DL_TMP%" del /Q "%DL_TMP%" >nul 2>nul
+powershell -NoProfile -Command "$ProgressPreference='SilentlyContinue'; try { Invoke-WebRequest -Uri $env:DL_URL -OutFile $env:DL_TMP -UseBasicParsing -ErrorAction Stop; if (-not (Test-Path $env:DL_TMP) -or (Get-Item $env:DL_TMP).Length -le 0) { throw 'empty download' }; Move-Item -Force -LiteralPath $env:DL_TMP -Destination $env:DL_DST } catch { if (Test-Path $env:DL_TMP) { Remove-Item -Force -LiteralPath $env:DL_TMP -ErrorAction SilentlyContinue }; exit 1 }" >nul 2>nul
+set "DL_RC=%ERRORLEVEL%"
+if not "%DL_RC%"=="0" if exist "%DL_TMP%" del /Q "%DL_TMP%" >nul 2>nul
+exit /b %DL_RC%
