@@ -254,6 +254,14 @@ def main() -> int:
             if idx < len(args):
                 root = args[idx]
 
+    if not os.path.isdir(root):
+        msg = f"Directory not found: {root}"
+        if use_json:
+            print(json.dumps({"error": msg, "root": root}))
+        else:
+            print(msg, file=sys.stderr)
+        return 1
+
     result = health(root, quick)
 
     if use_json:
