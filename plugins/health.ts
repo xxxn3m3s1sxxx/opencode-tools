@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -23,22 +22,16 @@ Metrics:
   - files:    source file count per language`,
         input: commandSchema("The health command and args (e.g. '--quick', '--check --quick', '--json')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^health\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("health.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 120000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`health failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `health error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "health.py",
+            command,
+            toolName: "health",
+            cwd,
+            timeout: 120000,
+            prefix: "health",
+          });
         },
     })
   },
 }
-

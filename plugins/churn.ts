@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -17,22 +16,16 @@ Usage:
   churn --json                    JSON output`,
         input: commandSchema("The churn command and args (e.g. '-n 10', '--since 2026-01-01')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^churn\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("churn.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 60000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`churn failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `churn error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "churn.py",
+            command,
+            toolName: "churn",
+            cwd,
+            timeout: 60000,
+            prefix: "churn",
+          });
         },
     })
   },
 }
-

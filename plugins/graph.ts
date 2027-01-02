@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -23,22 +22,16 @@ Examples:
   graph --circular              Find cycles`,
         input: commandSchema("The graph command and args (e.g. 'src/main.py', 'src/utils.py --tree', '--circular')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^graph\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("graph.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`graph failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `graph error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "graph.py",
+            command,
+            toolName: "graph",
+            cwd,
+            timeout: 30000,
+            prefix: "graph",
+          });
         },
     })
   },
 }
-
