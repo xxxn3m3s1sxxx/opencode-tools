@@ -190,6 +190,11 @@ def main() -> int:
     except (FileNotFoundError, subprocess.TimeoutExpired):
         pass
 
+    def _usage_error(msg: str) -> int:
+        print(msg, file=sys.stderr)
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+
     raw = list(args)
     i = 0
     while i < len(raw):
@@ -197,37 +202,53 @@ def main() -> int:
         if a == "--json":
             use_json = True
             i += 1
-        elif a == "-n" and i + 1 < len(raw):
+        elif a == "-n":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for -n")
             try:
                 count = int(raw[i + 1])
                 i += 2
             except ValueError:
                 print(f"Invalid count: {raw[i + 1]}", file=sys.stderr)
                 return 1
-        elif a == "--from" and i + 1 < len(raw):
+        elif a == "--from":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --from")
             git_args.extend([f"{raw[i + 1]}..HEAD"])
             i += 2
-        elif a == "--to" and i + 1 < len(raw):
+        elif a == "--to":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --to")
             git_args.extend([f"HEAD..{raw[i + 1]}"])
             i += 2
-        elif a == "--range" and i + 1 < len(raw):
+        elif a == "--range":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --range")
             git_args.append(raw[i + 1])
             i += 2
-        elif a == "--file" and i + 1 < len(raw):
+        elif a == "--file":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --file")
             git_args.extend(["--", raw[i + 1]])
             i += 2
-        elif a == "--since" and i + 1 < len(raw):
+        elif a == "--since":
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --since")
             git_args.extend(["--since", raw[i + 1]])
             i += 2
         elif a == "--root":
-            cwd = raw[i + 1] if i + 1 < len(raw) else cwd
+            if i + 1 >= len(raw):
+                return _usage_error("Missing value for --root")
+            cwd = raw[i + 1]
             i += 2
         elif a.startswith("--root="):
             cwd = a.split("=", 1)[1]
             i += 1
-        elif a.startswith("-"):
-            count = int(a[1:]) if a[1:].isdigit() else count
+        elif a.startswith("-") and len(a) > 1 and a[1:].isdigit():
+            count = int(a[1:])
             i += 1
+        elif a.startswith("-"):
+            return _usage_error(f"Unknown argument: {a}")
         elif ".." in a:
             git_args.append(a)
             i += 1

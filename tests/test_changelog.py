@@ -257,6 +257,22 @@ class TestCLI(unittest.TestCase):
         _code, out = self._run(["--help"])
         self.assertIn("changelog", out.lower())
 
+    def test_unknown_arg_returns_nonzero_usage(self):
+        code, _out = self._run(["--bogus"])
+        self.assertNotEqual(code, 0)
+
+    def test_missing_root_value_returns_nonzero(self):
+        code, _out = self._run(["--root"])
+        self.assertNotEqual(code, 0)
+
+    def test_missing_since_value_returns_nonzero(self):
+        code, _out = self._run(["--since"])
+        self.assertNotEqual(code, 0)
+
+    def test_invalid_n_value_returns_exit_1(self):
+        code, _out = self._run(["-n", "abc"])
+        self.assertEqual(code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
