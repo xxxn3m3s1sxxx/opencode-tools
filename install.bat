@@ -1,5 +1,5 @@
 @echo off
-REM OpenCode Tools — Combined installer (Windows cmd)
+REM OpenCode Tools - Combined installer (Windows cmd)
 REM
 REM Installs all OpenCode tools (hashline, impact, verify, trace, ...).
 REM
@@ -8,22 +8,34 @@ REM   install.bat                  Install from GitHub (default)
 REM   install.bat C:\project       Install to specific project
 REM   install.bat /local           Install from local repo (no download)
 REM   install.bat C:\project /local
+REM   install.bat /uninstall       Uninstall from detected project
 
 setlocal enabledelayedexpansion
 
 set "REPO_BASE=https://raw.githubusercontent.com/xxxn3m3s1sxxx/opencode-tools/main"
 set "TOOLS=utils hashline impact verify trace changelog graph lint refactor rename search health snapshot todo tags check audit fmt churn report ghost"
 set "LOCAL=0"
-
-REM --- Check flags ---
 set "UNINSTALL=0"
+set "PROJECT="
+
+REM --- Check flags / args ---
 for %%a in (%*) do (
-    if /I "%%a"=="/local" set "LOCAL=1"
-    if /I "%%a"=="-local" set "LOCAL=1"
-    if /I "%%a"=="--local" set "LOCAL=1"
-    if /I "%%a"=="/uninstall" set "UNINSTALL=1"
-    if /I "%%a"=="-uninstall" set "UNINSTALL=1"
-    if /I "%%a"=="--uninstall" set "UNINSTALL=1"
+    set "ARG=%%~a"
+    if /I "!ARG!"=="/local" (
+        set "LOCAL=1"
+    ) else if /I "!ARG!"=="-local" (
+        set "LOCAL=1"
+    ) else if /I "!ARG!"=="--local" (
+        set "LOCAL=1"
+    ) else if /I "!ARG!"=="/uninstall" (
+        set "UNINSTALL=1"
+    ) else if /I "!ARG!"=="-uninstall" (
+        set "UNINSTALL=1"
+    ) else if /I "!ARG!"=="--uninstall" (
+        set "UNINSTALL=1"
+    ) else if not defined PROJECT (
+        set "PROJECT=%%~a"
+    )
 )
 
 REM --- Detect OpenCode config dir ---
@@ -38,9 +50,7 @@ if defined XDG_CONFIG_HOME (
 )
 
 REM --- Detect project root ---
-if not "%1"=="" (
-    set "PROJECT=%1"
-) else (
+if not defined PROJECT (
     for /f "tokens=*" %%a in ('git rev-parse --show-toplevel 2^>nul') do set "PROJECT=%%a"
     if not defined PROJECT set "PROJECT=%CD%"
 )
@@ -59,14 +69,30 @@ REM --- Uninstall ---
 if "%UNINSTALL%"=="1" (
     echo.
     echo   Uninstalling...
-    if exist "%OPCODE_DIR%\plugins" rmdir /S /Q "%OPCODE_DIR%\plugins"
-    if exist "%PROJECT%\.opencode\plugins" rmdir /S /Q "%PROJECT%\.opencode\plugins"
-    for %%t in (%TOOLS%) do (
-        if not "%%t"=="utils" (
-            set "PYFILE=%%t"
-            if "%%t"=="trace" set "PYFILE=calltrace"
-            if exist "%PROJECT%\!PYFILE!.py" del /Q "%PROJECT%\!PYFILE!.py"
+    if exist "%OPCODE_DIR%\plugins" (
+        del /Q "%OPCODE_DIR%\plugins\utils.ts" >nul 2>nul
+        del /Q "%OPCODE_DIR%\plugins\common.py" >nul 2>nul
+        for %%t in (%TOOLS%) do (
+            set "TSFILE=%%t"
+            if "%%t"=="trace" set "TSFILE=calltrace"
+            del /Q "%OPCODE_DIR%\plugins\!TSFILE!.ts" >nul 2>nul
+            if not "%%t"=="utils" (
+                set "PYFILE=%%t"
+                if "%%t"=="trace" set "PYFILE=calltrace"
+                del /Q "%OPCODE_DIR%\plugins\!PYFILE!.py" >nul 2>nul
+            )
         )
+        rmdir "%OPCODE_DIR%\plugins" >nul 2>nul
+    )
+    if exist "%PROJECT%\.opencode\plugins" (
+        del /Q "%PROJECT%\.opencode\plugins\utils.ts" >nul 2>nul
+        del /Q "%PROJECT%\.opencode\plugins\common.py" >nul 2>nul
+        for %%t in (%TOOLS%) do (
+            set "TSFILE=%%t"
+            if "%%t"=="trace" set "TSFILE=calltrace"
+            del /Q "%PROJECT%\.opencode\plugins\!TSFILE!.ts" >nul 2>nul
+        )
+        rmdir "%PROJECT%\.opencode\plugins" >nul 2>nul
     )
     echo   Uninstall complete.
     echo.

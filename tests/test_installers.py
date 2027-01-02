@@ -415,6 +415,53 @@ def _assert_verify_versions(src):
     for fn in EXPECTED_PY_ENGINES:
         assert re.search(rf"{re.escape(fn)}\s+\d+\.\d+\.\d+", src), fn
 
+def _is_under(path, parent):
+    try:
+        return os.path.commonpath([os.path.realpath(path), os.path.realpath(parent)]) == os.path.realpath(parent)
+    except ValueError:
+        return False
+
+
+def _assert_sandbox(paths, sandbox_root):
+    for p in paths:
+        assert _is_under(p, sandbox_root), f"path escapes sandbox: {p}"
+
+
+def _make_local_copy(dst):
+    os.makedirs(dst, exist_ok=True)
+    for name in ["install.bat", "install.ps1", "install.sh"]:
+        shutil.copy2(os.path.join(BASE_DIR, name), os.path.join(dst, name))
+    shutil.copytree(os.path.join(BASE_DIR, "src"), os.path.join(dst, "src"))
+    shutil.copytree(os.path.join(BASE_DIR, "plugins"), os.path.join(dst, "plugins"))
+
+
+def _seed_plugin_dirs(global_plugins, project_plugins):
+    os.makedirs(global_plugins, exist_ok=True)
+    os.makedirs(project_plugins, exist_ok=True)
+    own_global = ["utils.ts", "common.py", "hashline.ts", "hashline.py"]
+    own_project = ["utils.ts", "common.py", "hashline.ts"]
+    foreign = ["foreign-other-plugin.ts", "package.json", os.path.join("custom", "keep.txt")]
+    for name in own_global:
+        _write_text(os.path.join(global_plugins, name), f"own:{name}\n")
+    for name in own_project:
+        _write_text(os.path.join(project_plugins, name), f"own:{name}\n")
+    for name in foreign:
+        path = os.path.join(global_plugins, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        _write_text(path, f"foreign:{name}\n")
+        path = os.path.join(project_plugins, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        _write_text(path, f"foreign:{name}\n")
+    _write_text(os.path.join(project_plugins, "my_helper.py"), "foreign:my_helper.py\n")
+    return foreign
+
+
+def _git_init(path):
+    r = subprocess.run(["git", "init", "-q", path], capture_output=True, text=True, check=False, creationflags=_win_creationflags())
+    assert r.returncode == 0, (r.stdout + r.stderr)[-200:]
+
+
+
 
 def test_bat_reinstall_refreshes_plugin_payloads():
     """install.bat refreshes plugin payloads but preserves existing project-root engine."""
@@ -632,6 +679,376 @@ exit 22
         assert not os.path.exists(os.path.join(opcode_dir, "plugins", "hashline.py")), "failed download must not create hashline.py"
 
 
+
+def test_uninstall_bat_preserves_foreign_and_project_root():
+    """bat uninstall removes only own plugin files and preserves foreign/root files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        global_plugins = os.path.join(opcode_dir, "plugins")
+        project_plugins = os.path.join(proj_dir, ".opencode", "plugins")
+        _assert_sandbox([opcode_dir, proj_dir, global_plugins, project_plugins], tmp)
+        _git_init(proj_dir)
+        foreign = _seed_plugin_dirs(global_plugins, project_plugins)
+        root_files = {
+            "hashline.py": b"SENTINEL_HASHLINE\n",
+            "calltrace.py": b"SENTINEL_CALLTRACE\n",
+            "verify.py": b"SENTINEL_VERIFY\n",
+        }
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "wb") as f:
+                f.write(content)
+        # setup asserts
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert os.path.exists(os.path.join(global_plugins, name))
+        for name in ["utils.ts", "common.py", "hashline.ts", "my_helper.py"]:
+            assert os.path.exists(os.path.join(project_plugins, name))
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name))
+            assert os.path.exists(os.path.join(project_plugins, name))
+
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+        env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], proj_dir], tmp)
+        wrapper = os.path.join(tmp, "_run.bat")
+        with open(wrapper, "w") as f:
+            f.write(f'@echo off\ncall "{os.path.join(BASE_DIR, "install.bat")}" %*\n')
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], proj_dir], tmp)
+        r = _run_cmd([wrapper, proj_dir, "/uninstall"], env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert "Uninstall complete" in r.stdout
+
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name)), name
+            assert os.path.exists(os.path.join(project_plugins, name)), name
+        assert os.path.exists(os.path.join(project_plugins, "my_helper.py"))
+        assert os.path.isdir(global_plugins)
+        assert os.path.isdir(project_plugins)
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "rb") as f:
+                assert f.read() == content, name
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert not os.path.exists(os.path.join(global_plugins, name)), name
+        for name in ["utils.ts", "common.py", "hashline.ts"]:
+            assert not os.path.exists(os.path.join(project_plugins, name)), name
+
+
+def test_uninstall_ps1_preserves_foreign_and_project_root():
+    """ps1 uninstall removes only own plugin files and preserves foreign/root files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        global_plugins = os.path.join(opcode_dir, "plugins")
+        project_plugins = os.path.join(proj_dir, ".opencode", "plugins")
+        _assert_sandbox([opcode_dir, proj_dir, global_plugins, project_plugins], tmp)
+        _git_init(proj_dir)
+        foreign = _seed_plugin_dirs(global_plugins, project_plugins)
+        root_files = {
+            "hashline.py": b"SENTINEL_HASHLINE\n",
+            "calltrace.py": b"SENTINEL_CALLTRACE\n",
+            "verify.py": b"SENTINEL_VERIFY\n",
+        }
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "wb") as f:
+                f.write(content)
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert os.path.exists(os.path.join(global_plugins, name))
+        for name in ["utils.ts", "common.py", "hashline.ts", "my_helper.py"]:
+            assert os.path.exists(os.path.join(project_plugins, name))
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name))
+            assert os.path.exists(os.path.join(project_plugins, name))
+
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+        env["USERPROFILE"] = tmp
+        env["HOME"] = os.path.join(tmp, "home")
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj_dir], tmp)
+        ps1 = os.path.join(BASE_DIR, "install.ps1")
+        cmd = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps1, "-Uninstall", "-Project", proj_dir]
+        r = _run_cmd(cmd, env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert "Uninstall complete" in (r.stdout + r.stderr)
+
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name)), name
+            assert os.path.exists(os.path.join(project_plugins, name)), name
+        assert os.path.exists(os.path.join(project_plugins, "my_helper.py"))
+        assert os.path.isdir(global_plugins)
+        assert os.path.isdir(project_plugins)
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "rb") as f:
+                assert f.read() == content, name
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert not os.path.exists(os.path.join(global_plugins, name)), name
+        for name in ["utils.ts", "common.py", "hashline.ts"]:
+            assert not os.path.exists(os.path.join(project_plugins, name)), name
+
+
+def test_uninstall_sh_preserves_foreign_and_project_root():
+    """sh uninstall removes only own plugin files and preserves foreign/root files."""
+    bash = _find_bash()
+    assert bash, "Git Bash not found"
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        global_plugins = os.path.join(opcode_dir, "plugins")
+        project_plugins = os.path.join(proj_dir, ".opencode", "plugins")
+        _assert_sandbox([opcode_dir, proj_dir, global_plugins, project_plugins], tmp)
+        _git_init(proj_dir)
+        foreign = _seed_plugin_dirs(global_plugins, project_plugins)
+        root_files = {
+            "hashline.py": b"SENTINEL_HASHLINE\n",
+            "calltrace.py": b"SENTINEL_CALLTRACE\n",
+            "verify.py": b"SENTINEL_VERIFY\n",
+        }
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "wb") as f:
+                f.write(content)
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert os.path.exists(os.path.join(global_plugins, name))
+        for name in ["utils.ts", "common.py", "hashline.ts", "my_helper.py"]:
+            assert os.path.exists(os.path.join(project_plugins, name))
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name))
+            assert os.path.exists(os.path.join(project_plugins, name))
+
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+        env["USERPROFILE"] = tmp
+        env["HOME"] = os.path.join(tmp, "home")
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj_dir], tmp)
+        sh = os.path.join(BASE_DIR, "install.sh").replace("\\", "/")
+        proj_posix = proj_dir.replace("\\", "/")
+        if len(proj_posix) > 2 and proj_posix[1] == ":":
+            proj_posix = "/" + proj_posix[0].lower() + proj_posix[2:]
+        r = _run_cmd([bash, sh, "--uninstall", proj_posix], env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert "Uninstall complete" in (r.stdout + r.stderr)
+
+        for name in foreign:
+            assert os.path.exists(os.path.join(global_plugins, name)), name
+            assert os.path.exists(os.path.join(project_plugins, name)), name
+        assert os.path.exists(os.path.join(project_plugins, "my_helper.py"))
+        assert os.path.isdir(global_plugins)
+        assert os.path.isdir(project_plugins)
+        for name, content in root_files.items():
+            with open(os.path.join(proj_dir, name), "rb") as f:
+                assert f.read() == content, name
+        for name in ["utils.ts", "common.py", "hashline.ts", "hashline.py"]:
+            assert not os.path.exists(os.path.join(global_plugins, name)), name
+        for name in ["utils.ts", "common.py", "hashline.ts"]:
+            assert not os.path.exists(os.path.join(project_plugins, name)), name
+
+
+def test_uninstall_empty_dirs_removed_bat_ps1_sh():
+    """Uninstall removes dirs when only own files existed (mirror of non-empty case)."""
+    # bat
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        gp = os.path.join(opcode_dir, "plugins")
+        pp = os.path.join(proj_dir, ".opencode", "plugins")
+        os.makedirs(gp); os.makedirs(pp)
+        _write_text(os.path.join(gp, "utils.ts"), "own\n")
+        _write_text(os.path.join(gp, "hashline.py"), "own\n")
+        _write_text(os.path.join(pp, "utils.ts"), "own\n")
+        _write_text(os.path.join(pp, "common.py"), "own\n")
+        env = os.environ.copy(); env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        wrapper = os.path.join(tmp, "_run.bat")
+        with open(wrapper, "w") as f:
+            f.write(f'@echo off\ncall "{os.path.join(BASE_DIR, "install.bat")}" %*\n')
+        r = _run_cmd([wrapper, proj_dir, "/uninstall"], env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert (not os.path.exists(gp)) or (len(os.listdir(gp)) == 0)
+        assert (not os.path.exists(pp)) or (len(os.listdir(pp)) == 0)
+    # ps1
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        gp = os.path.join(opcode_dir, "plugins")
+        pp = os.path.join(proj_dir, ".opencode", "plugins")
+        os.makedirs(gp); os.makedirs(pp)
+        _write_text(os.path.join(gp, "utils.ts"), "own\n")
+        _write_text(os.path.join(gp, "hashline.py"), "own\n")
+        _write_text(os.path.join(pp, "utils.ts"), "own\n")
+        _write_text(os.path.join(pp, "common.py"), "own\n")
+        env = os.environ.copy(); env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp; env["HOME"] = os.path.join(tmp, "home")
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        ps1 = os.path.join(BASE_DIR, "install.ps1")
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj_dir], tmp)
+        r = _run_cmd(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps1, "-Uninstall", "-Project", proj_dir], env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert (not os.path.exists(gp)) or (len(os.listdir(gp)) == 0)
+        assert (not os.path.exists(pp)) or (len(os.listdir(pp)) == 0)
+    # sh
+    bash = _find_bash(); assert bash, "Git Bash not found"
+    with tempfile.TemporaryDirectory() as tmp:
+        opcode_dir = os.path.join(tmp, "config", "opencode")
+        proj_dir = os.path.join(tmp, "project")
+        gp = os.path.join(opcode_dir, "plugins")
+        pp = os.path.join(proj_dir, ".opencode", "plugins")
+        os.makedirs(gp); os.makedirs(pp)
+        _write_text(os.path.join(gp, "utils.ts"), "own\n")
+        _write_text(os.path.join(gp, "hashline.py"), "own\n")
+        _write_text(os.path.join(pp, "utils.ts"), "own\n")
+        _write_text(os.path.join(pp, "common.py"), "own\n")
+        env = os.environ.copy(); env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp; env["HOME"] = os.path.join(tmp, "home")
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        sh = os.path.join(BASE_DIR, "install.sh").replace("\\", "/")
+        proj_posix = proj_dir.replace("\\", "/")
+        if len(proj_posix) > 2 and proj_posix[1] == ":": proj_posix = "/" + proj_posix[0].lower() + proj_posix[2:]
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj_dir], tmp)
+        r = _run_cmd([bash, sh, "--uninstall", proj_posix], env=env, cwd=tmp)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert (not os.path.exists(gp)) or (len(os.listdir(gp)) == 0)
+        assert (not os.path.exists(pp)) or (len(os.listdir(pp)) == 0)
+
+
+def test_sh_cli_args_local_and_uninstall():
+    """sh supports --local/--uninstall positional combos without leaking flags into PROJECT."""
+    bash = _find_bash(); assert bash, "Git Bash not found"
+    with tempfile.TemporaryDirectory() as tmp:
+        copy_dir = os.path.join(tmp, "copy")
+        _make_local_copy(copy_dir)
+        proj1 = os.path.realpath(os.path.join(tmp, "proj1"))
+        proj2 = os.path.realpath(os.path.join(tmp, "proj2"))
+        os.makedirs(proj1); os.makedirs(proj2); _git_init(proj1); _git_init(proj2)
+        home = os.path.join(tmp, "home"); os.makedirs(home)
+        env = os.environ.copy(); env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp; env["HOME"] = home
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        sh = os.path.join(copy_dir, "install.sh").replace("\\", "/")
+        def posix(p):
+            p=p.replace("\\","/")
+            if len(p)>2 and p[1]==':': p='/'+p[0].lower()+p[2:]
+            return p
+        # --local with cwd project (no positional)
+        r = _run_cmd([bash, sh, "--local"], env=env, cwd=proj1)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p1 = proj1.replace('\\','/').lower()
+        p1p = '/' + p1[0] + p1[2:] if len(p1)>2 and p1[1]==':' else p1
+        assert p1 in out or p1p in out
+        assert os.path.exists(os.path.join(proj1, "hashline.py"))
+        assert not os.path.exists(os.path.join(proj1, "--local"))
+        assert not os.path.exists(os.path.join(copy_dir, "--local"))
+        with open(os.path.join(proj1, "hashline.py"), "rb") as f: got=f.read()
+        with open(os.path.join(copy_dir, "src", "hashline.py"), "rb") as f: exp=f.read()
+        assert got == exp
+        _assert_verify_versions(r.stdout)
+        # --local <proj> and <proj> --local
+        r = _run_cmd([bash, sh, "--local", posix(proj2)], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p2 = proj2.replace('\\','/').lower()
+        p2p = '/' + p2[0] + p2[2:] if len(p2)>2 and p2[1]==':' else p2
+        assert p2 in out or p2p in out
+        assert os.path.exists(os.path.join(proj2, "hashline.py"))
+        assert not os.path.exists(os.path.join(copy_dir, "--local"))
+        # uninstall without positional from proj cwd
+        # seed own + foreign in proj1 plugin dir
+        gp = os.path.join(tmp, "config", "opencode", "plugins")
+        pp1 = os.path.join(proj1, ".opencode", "plugins")
+        pp2 = os.path.join(proj2, ".opencode", "plugins")
+        _seed_plugin_dirs(gp, pp1)
+        os.makedirs(pp2, exist_ok=True); _write_text(os.path.join(pp2, "foreign-other-plugin.ts"), "keep\n")
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj1, proj2], tmp)
+        r = _run_cmd([bash, sh, "--uninstall"], env=env, cwd=proj1)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert "Uninstall complete" in (r.stdout + r.stderr)
+        assert os.path.exists(os.path.join(pp1, "foreign-other-plugin.ts"))
+        assert not os.path.exists(os.path.join(pp1, "utils.ts"))
+        assert os.path.exists(os.path.join(pp2, "foreign-other-plugin.ts"))
+        # mirror: --uninstall <proj> from foreign cwd
+        _seed_plugin_dirs(gp, pp1)
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], env["HOME"], proj1], tmp)
+        r = _run_cmd([bash, sh, "--uninstall", posix(proj1)], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert os.path.exists(os.path.join(pp1, "foreign-other-plugin.ts"))
+        assert not os.path.exists(os.path.join(pp1, "utils.ts"))
+
+
+def test_bat_cli_args_local_and_uninstall():
+    """bat supports /local and /uninstall positional combos without leaking flags into PROJECT."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copy_dir = os.path.join(tmp, "copy")
+        _make_local_copy(copy_dir)
+        proj1 = os.path.realpath(os.path.join(tmp, "proj1"))
+        proj2 = os.path.realpath(os.path.join(tmp, "proj2"))
+        os.makedirs(proj1); os.makedirs(proj2); _git_init(proj1); _git_init(proj2)
+        env = os.environ.copy(); env.pop("PYTHONPATH", None)
+        env["XDG_CONFIG_HOME"] = os.path.join(tmp, "config"); env["USERPROFILE"] = tmp
+        env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env.get("PATH", "")
+        wrapper = os.path.join(tmp, "_run.bat")
+        with open(wrapper, "w") as f:
+            f.write(f'@echo off\ncall "{os.path.join(copy_dir, "install.bat")}" %*\n')
+        # /local with cwd project (no positional)
+        r = _run_cmd([wrapper, "/local"], env=env, cwd=proj1)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p1 = proj1.replace('\\','/').lower()
+        p1p = '/' + p1[0] + p1[2:] if len(p1)>2 and p1[1]==':' else p1
+        assert p1 in out or p1p in out
+        assert os.path.exists(os.path.join(proj1, "hashline.py"))
+        assert not os.path.exists(os.path.join(proj1, "--local"))
+        assert not os.path.exists(os.path.join(proj1, "-local"))
+        with open(os.path.join(proj1, "hashline.py"), "rb") as f: got=f.read()
+        with open(os.path.join(copy_dir, "src", "hashline.py"), "rb") as f: exp=f.read()
+        assert got == exp
+        _assert_verify_versions(r.stdout)
+        # /local <proj> and <proj> /local
+        r = _run_cmd([wrapper, "/local", proj2], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p2 = proj2.replace('\\','/').lower()
+        p2p = '/' + p2[0] + p2[2:] if len(p2)>2 and p2[1]==':' else p2
+        assert p2 in out or p2p in out
+        assert os.path.exists(os.path.join(proj2, "hashline.py"))
+        r = _run_cmd([wrapper, proj2, "/local"], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p2 = proj2.replace('\\','/').lower()
+        p2p = '/' + p2[0] + p2[2:] if len(p2)>2 and p2[1]==':' else p2
+        assert p2 in out or p2p in out
+        # /uninstall with cwd project
+        gp = os.path.join(tmp, "config", "opencode", "plugins")
+        pp1 = os.path.join(proj1, ".opencode", "plugins")
+        _seed_plugin_dirs(gp, pp1)
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], proj1, proj2], tmp)
+        r = _run_cmd([wrapper, "/uninstall"], env=env, cwd=proj1)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert "Uninstall complete" in (r.stdout + r.stderr)
+        assert "Project:" in r.stdout
+        out = (r.stdout + r.stderr).replace('\\','/').lower()
+        p1 = proj1.replace('\\','/').lower()
+        p1p = '/' + p1[0] + p1[2:] if len(p1)>2 and p1[1]==':' else p1
+        assert p1 in out or p1p in out
+        assert os.path.exists(os.path.join(pp1, "foreign-other-plugin.ts"))
+        assert not os.path.exists(os.path.join(pp1, "utils.ts"))
+        # /uninstall <proj> and <proj> /uninstall
+        _seed_plugin_dirs(gp, pp1)
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], proj1], tmp)
+        r = _run_cmd([wrapper, "/uninstall", proj1], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert os.path.exists(os.path.join(pp1, "foreign-other-plugin.ts"))
+        _seed_plugin_dirs(gp, pp1)
+        _assert_sandbox([env["XDG_CONFIG_HOME"], env["USERPROFILE"], proj1], tmp)
+        r = _run_cmd([wrapper, proj1, "/uninstall"], env=env, cwd=copy_dir)
+        assert r.returncode == 0, (r.stdout + r.stderr)[-400:]
+        assert os.path.exists(os.path.join(pp1, "foreign-other-plugin.ts"))
+
 # ====================================================================
 def main():
     global PASS, FAIL
@@ -652,6 +1069,12 @@ def main():
         test_ps1_reinstall_refreshes_plugin_payloads,
         test_sh_reinstall_refreshes_plugin_payloads,
         test_sh_failed_download_keeps_existing_and_cleans_tmp,
+        test_uninstall_bat_preserves_foreign_and_project_root,
+        test_uninstall_ps1_preserves_foreign_and_project_root,
+        test_uninstall_sh_preserves_foreign_and_project_root,
+        test_uninstall_empty_dirs_removed_bat_ps1_sh,
+        test_sh_cli_args_local_and_uninstall,
+        test_bat_cli_args_local_and_uninstall,
     ]
     for t in extra_tests:
         try:
