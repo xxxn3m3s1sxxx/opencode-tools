@@ -246,14 +246,32 @@ def main() -> int:
     check_mode = "--check" in args
     quick = "--quick" in args
 
+    def _usage_error(msg: str) -> int:
+        if use_json:
+            print(json.dumps({"error": msg}))
+        else:
+            print(msg, file=sys.stderr)
+            print(__doc__.strip(), file=sys.stderr)
+        return 2
+
     root = os.getcwd()
-    for a in args:
-        if a.startswith("--root="):
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a in ("--json", "--check", "--quick"):
+            pass
+        elif a.startswith("--root="):
             root = a.split("=", 1)[1]
         elif a == "--root":
-            idx = args.index(a) + 1
-            if idx < len(args):
-                root = args[idx]
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                return _usage_error("Missing value for --root")
+            root = args[i + 1]
+            i += 1
+        elif a.startswith("-"):
+            return _usage_error(f"Unknown argument: {a}")
+        else:
+            return _usage_error(f"Unexpected argument: {a}")
+        i += 1
 
     if not os.path.isdir(root):
         msg = f"Directory not found: {root}"
