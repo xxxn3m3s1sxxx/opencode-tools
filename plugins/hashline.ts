@@ -1,14 +1,14 @@
-import { spawnSync } from "child_process"
+import { spawn } from "child_process"
 import { tmpdir } from "os"
 import { randomUUID } from "crypto"
 import { writeFileSync, unlinkSync, existsSync } from "fs"
 import { resolve, isAbsolute, dirname, join } from "path"
 import { fileURLToPath } from "url"
-import { detectPython } from "./utils.ts"
+import { detectPython, resolveToolCwd } from "./utils.ts"
 
 // v2-Port (OpenCode >= 2.0, 2026-10-14):
 //  - Ladevertrag `export default { id, setup(ctx) }`
-//  - `$` (Bun-Shell) existiert in v2 nicht mehr -> spawnSync
+//  - `$` (Bun-Shell) existiert in v2 nicht mehr -> async spawn
 //  - Tool `edit` (Override des Built-ins) wird BEWUSST nicht registriert:
 //    das Built-in-edit bleibt unangetastet; hashline_edit/-_patch/-_stats
 //    liefern die Hashline-Funktion. (Abweichung vom v1-Umfang, dokumentiert.)
@@ -26,10 +26,40 @@ function strip(e: any): string {
   return e?.stderr?.toString().trim() || e?.stdout?.toString().trim() || e?.message || String(e)
 }
 
-function runPy(python: string, hlPy: string, args: string[]): string {
-  const proc = spawnSync(python, [hlPy, ...args], { encoding: "utf-8", timeout: CMD_TIMEOUT, windowsHide: true })
+function spawnText(cmd: string, args: string[], opts: { cwd?: string; timeout?: number }): Promise<{ stdout: string; stderr: string; code: number | null; error?: any }> {
+  return new Promise((resolvePromise) => {
+    const proc = spawn(cmd, args, { cwd: opts.cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] })
+    let stdout = ""
+    let stderr = ""
+    let settled = false
+    const timeoutMs = opts.timeout ?? CMD_TIMEOUT
+    const timer = setTimeout(() => {
+      if (settled) return
+      settled = true
+      try { proc.kill() } catch { /* ignore */ }
+      resolvePromise({ stdout, stderr: (stderr || `command timed out after ${timeoutMs}ms`).trim(), code: null, error: new Error(`command timed out after ${timeoutMs}ms`) })
+    }, timeoutMs)
+    proc.stdout?.on("data", (d) => { stdout += String(d) })
+    proc.stderr?.on("data", (d) => { stderr += String(d) })
+    proc.on("error", (error) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolvePromise({ stdout, stderr, code: null, error })
+    })
+    proc.on("close", (code) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolvePromise({ stdout, stderr, code })
+    })
+  })
+}
+
+async function runPy(python: string, hlPy: string, args: string[], cwd?: string): Promise<string> {
+  const proc = await spawnText(python, [hlPy, ...args], { cwd, timeout: CMD_TIMEOUT })
   if (proc.error) throw proc.error
-  if (proc.status !== 0) throw new Error(String(proc.stderr || proc.stdout || `exit ${proc.status}`).trim())
+  if (proc.code !== 0) throw new Error(String(proc.stderr || proc.stdout || `exit ${proc.code}`).trim())
   return String(proc.stdout || "").trim()
 }
 
@@ -38,18 +68,19 @@ function tmp(): string { return join(tmpdir(), `hl-${randomUUID().slice(0, 8)}.t
 export default {
   id: "hashline",
   async setup(ctx: any) {
-    const python = detectPython()
-    const baseDir = ctx?.location?.directory || process.cwd()
-    const hlPy = [
+    const python = await detectPython()
+    const baseDir = ctx?.location?.directory || ctx?.directory || ctx?.worktree || ""
+    const candidates = [
       ...(pluginDir ? [resolve(pluginDir, "hashline.py")] : []),
-      resolve(baseDir, "hashline.py"),
-    ].find(existsSync)
+      ...(baseDir ? [resolve(baseDir, "hashline.py")] : []),
+    ]
+    const hlPy = candidates.find(existsSync)
 
     let ok = false
     if (hlPy) {
       try {
-        const proc = spawnSync(python, [hlPy], { encoding: "utf-8", timeout: CMD_TIMEOUT, windowsHide: true })
-        ok = !proc.error && proc.status === 1
+        const proc = await spawnText(python, [hlPy], { timeout: CMD_TIMEOUT })
+        ok = !proc.error && proc.code === 1
       } catch { ok = false }
     }
     if (!ok) { console.warn("[hashline] hashline.py not found - disabled"); return }
@@ -57,7 +88,7 @@ export default {
     const transform = ctx?.tool?.transform
     if (typeof transform !== "function") { console.warn("[hashline] ctx.tool.transform missing - disabled"); return }
 
-    const absPath = (p: string, c: string) => (isAbsolute(p) ? p : resolve(c || baseDir, p))
+    const absPath = (p: string, c: string) => (isAbsolute(p) ? p : resolve(c, p))
 
     const register = (spec: {
       name: string
@@ -70,7 +101,7 @@ export default {
         description: spec.description,
         input: spec.input,
         async execute(input: any, execCtx: any) {
-          const cwd = execCtx?.worktree || execCtx?.directory || execCtx?.cwd || baseDir
+          const cwd = resolveToolCwd(execCtx || {})
           const out = await spec.execute(input || {}, cwd)
           return { content: typeof out === "string" ? out : String(out) }
         },
@@ -93,12 +124,12 @@ export default {
         required: ["path", "old", "new"],
         additionalProperties: false,
       },
-      execute(a, cwd) {
+      async execute(a, cwd) {
         const p = absPath(a.path, cwd)
         const of = tmp(), nf = tmp()
         writeFileSync(of, a.old, "utf-8"); writeFileSync(nf, a["new"], "utf-8")
         try {
-          const out = runPy(python, hlPy!, ["replace", p, "--file-old", of, "--file-new", nf])
+          const out = await runPy(python, hlPy!, ["replace", p, "--file-old", of, "--file-new", nf], cwd)
           stats.hashline_ok++
           return out || `Updated ${a.path}`
         } catch (e: any) {
@@ -124,12 +155,12 @@ export default {
         required: ["path", "diff"],
         additionalProperties: false,
       },
-      execute(a, cwd) {
+      async execute(a, cwd) {
         const p = absPath(a.path, cwd)
         const df = tmp()
         writeFileSync(df, a.diff, "utf-8")
         try {
-          return runPy(python, hlPy!, ["edit", p, df]) || `Patched ${a.path}`
+          return await runPy(python, hlPy!, ["edit", p, df], cwd) || `Patched ${a.path}`
         } catch (e: any) {
           throw new Error(`hashline_patch: ${strip(e)}`)
         } finally {

@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -24,22 +23,16 @@ Examples:
   changelog --file src/main.ts      File history`,
         input: commandSchema("The changelog command and args (e.g. '-n 10', '--since 2025-01-01', 'v1.0..HEAD')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^changelog\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("changelog.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`changelog failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `changelog error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "changelog.py",
+            command,
+            toolName: "changelog",
+            cwd,
+            timeout: 30000,
+            prefix: "changelog",
+          });
         },
     })
   },
 }
-

@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -22,22 +21,16 @@ Examples:
   search "TODO|FIXME" --context 2`,
         input: commandSchema("The search command and args (e.g. 'def main', '\"from .* import\" --include *.py', 'TODO --context 2')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^search\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("search.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`search failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `search error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "search.py",
+            command,
+            toolName: "search",
+            cwd,
+            timeout: 30000,
+            prefix: "search",
+          });
         },
     })
   },
 }
-

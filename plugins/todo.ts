@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -19,22 +18,16 @@ Usage:
 Tag types: TODO, FIXME, HACK, XXX, BUG, OPTIMIZE, NOTE, REVIEW, WORKAROUND`,
         input: commandSchema("The todo command and args (e.g. '--count', '--json', '')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^todo\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("todo.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 30000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`todo failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `todo error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "todo.py",
+            command,
+            toolName: "todo",
+            cwd,
+            timeout: 30000,
+            prefix: "todo",
+          });
         },
     })
   },
 }
-

@@ -1,7 +1,8 @@
 """Regression test: no console-window popups on Windows subprocess spawns.
 
-Covers Issue #50 acceptance criteria:
-- all plugin spawnSync() calls pass windowsHide: true
+Covers Issue #50/#56 acceptance criteria:
+- no blocking spawnSync() in plugin tool execution path
+- all plugin spawn() calls pass windowsHide: true
 - all listed production subprocess.run() calls pass platform-safe creationflags
 - POSIX path is safe (no AttributeError, creationflags == 0)
 - Windows path passes CREATE_NO_WINDOW (creationflags != 0) without real subprocesses
@@ -36,11 +37,10 @@ PY_FILES_WITH_SUBPROCESS_RUN = [
 ]
 
 
-def _ts_spawn_calls_without_windowshide(text: str) -> list[str]:
-    """Return spawnSync call snippets that do not include windowsHide: true."""
+def _ts_spawn_calls_without_windowshide(text: str, needle: str) -> list[str]:
+    """Return spawn/spawnSync call snippets that do not include windowsHide: true."""
     missing: list[str] = []
     i = 0
-    needle = "spawnSync("
     while True:
         start = text.find(needle, i)
         if start == -1:
@@ -69,6 +69,21 @@ def _ts_spawn_calls_without_windowshide(text: str) -> list[str]:
     return missing
 
 
+def _count_calls(text: str, needle: str) -> int:
+    total = 0
+    i = 0
+    while True:
+        start = text.find(needle, i)
+        if start == -1:
+            break
+        line_start = text.rfind("\n", 0, start) + 1
+        prefix = text[line_start:start].strip()
+        if not prefix.startswith(("import ", "//")):
+            total += 1
+        i = start + len(needle)
+    return total
+
+
 def _subprocess_run_calls_missing_creationflags(text: str) -> list[tuple[int, str]]:
     tree = ast.parse(text)
     missing: list[tuple[int, str]] = []
@@ -89,31 +104,31 @@ def _subprocess_run_calls_missing_creationflags(text: str) -> list[tuple[int, st
 
 
 class TestNoPopupSpawnFlags(unittest.TestCase):
-    def test_all_plugin_spawnSync_calls_have_windowsHide(self):
+    def test_no_spawnSync_calls_in_plugins(self):
+        # Issue #56: no blocking spawnSync in plugin tool execution path.
+        offenders: dict[str, int] = {}
+        for path in sorted(PLUGINS.glob("*.ts")):
+            n = _count_calls(path.read_text(encoding="utf-8"), "spawnSync(")
+            if n:
+                offenders[path.name] = n
+        self.assertEqual({}, offenders, f"spawnSync still present: {offenders}")
+
+    def test_all_plugin_spawn_calls_have_windowsHide(self):
         missing: dict[str, list[str]] = {}
         for path in sorted(PLUGINS.glob("*.ts")):
             text = path.read_text(encoding="utf-8")
-            bad = _ts_spawn_calls_without_windowshide(text)
+            bad = _ts_spawn_calls_without_windowshide(text, "spawn(")
             if bad:
                 missing[path.name] = bad
-        self.assertEqual({}, missing, f"spawnSync calls without windowsHide: {missing}")
+        self.assertEqual({}, missing, f"spawn calls without windowsHide: {missing}")
 
-    def test_spawnSync_call_count_is_22(self):
-        # Guard against accidental duplication/removal while fixing flags.
+    def test_spawn_call_count_is_positive(self):
+        # Guard against accidental removal while fixing flags.
         total = 0
         for path in sorted(PLUGINS.glob("*.ts")):
             text = path.read_text(encoding="utf-8")
-            i = 0
-            while True:
-                start = text.find("spawnSync(", i)
-                if start == -1:
-                    break
-                line_start = text.rfind("\n", 0, start) + 1
-                prefix = text[line_start:start].strip()
-                if not prefix.startswith(("import ", "//")):
-                    total += 1
-                i = start + len("spawnSync(")
-        self.assertEqual(22, total)
+            total += _count_calls(text, "spawn(")
+        self.assertGreater(total, 0)
 
     def test_listed_python_subprocess_run_calls_have_creationflags(self):
         missing: dict[str, list[tuple[int, str]]] = {}

@@ -1,5 +1,4 @@
-import { spawnSync } from "child_process"
-import { detectPython, splitArgs, findToolPy } from "./utils.ts"
+import { splitArgs, runToolPy } from "./utils.ts"
 import { registerTool, commandSchema } from "./utils.ts"
 
 export default {
@@ -24,22 +23,16 @@ Examples:
   rename old_name new_name --lang py   Only Python files`,
         input: commandSchema("The rename command and args (e.g. 'foo bar', 'foo bar --dry-run', 'foo bar --lang py')"),
         async run({ command }: { command: string }, ctx: any) {
-          try {
-            const cwd = ctx?.cwd || process.cwd();
-            const raw = command.trim().replace(/^rename\s+/, "");
-            const args = splitArgs(raw);
-            const proc = spawnSync(detectPython(), [findToolPy("rename.py", cwd), ...args], { cwd, encoding: "utf-8", timeout: 60000 , windowsHide: true });
-            if (proc.error) throw proc.error;
-            if (proc.status !== 0) {
-              const msg = (proc.stderr?.trim() || proc.stdout?.trim() || `exit ${proc.status}`);
-              throw new Error(`rename failed: ${msg}`);
-            }
-            return proc.stdout || "";
-          } catch (err: any) {
-            return `rename error: ${err.message}`;
-          }
+          const cwd = ctx?.cwd;
+          return await runToolPy({
+            pyName: "rename.py",
+            command,
+            toolName: "rename",
+            cwd,
+            timeout: 60000,
+            prefix: "rename",
+          });
         },
     })
   },
 }
-
