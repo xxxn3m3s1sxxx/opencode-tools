@@ -341,6 +341,19 @@ class TestCLI(unittest.TestCase):
         code, _out = _run([self.path, "--bogus_flag_x"])
         self.assertEqual(code, 1)
 
+    def test_old_without_new_returns_error(self):
+        code, _out = _run([self.path, "--old", "line one"])
+        self.assertEqual(code, 1)
+
+    def test_new_without_old_returns_error(self):
+        code, _out = _run([self.path, "--new", "line one"])
+        self.assertEqual(code, 1)
+
+    def test_old_new_pair_still_works(self):
+        code, out = _run([self.path, "--old", "nonexistent-old", "--new", "line one"])
+        self.assertEqual(code, 0)
+        self.assertIn("[OK]", out)
+
 
 if __name__ == "__main__":
     unittest.main()
