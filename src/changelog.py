@@ -209,7 +209,8 @@ def main() -> int:
                 count = int(raw[i + 1])
                 i += 2
             except ValueError:
-                return _usage_error(f"Invalid count: {raw[i + 1]}")
+                print(f"Invalid count: {raw[i + 1]}", file=sys.stderr)
+                return 1
         elif a == "--from":
             if i + 1 >= len(raw):
                 return _usage_error("Missing value for --from")

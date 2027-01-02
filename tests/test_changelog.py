@@ -269,6 +269,10 @@ class TestCLI(unittest.TestCase):
         code, _out = self._run(["--since"])
         self.assertNotEqual(code, 0)
 
+    def test_invalid_n_value_returns_exit_1(self):
+        code, _out = self._run(["-n", "abc"])
+        self.assertEqual(code, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
