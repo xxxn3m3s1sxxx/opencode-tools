@@ -389,6 +389,11 @@ def main() -> int:
         print(__doc__.strip())
         return 1
 
+    if (old_text is None) != (new_text is None):
+        print("Error: --old and --new must be used together", file=sys.stderr)
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+
     file_ref = clean_args[0]
     arg_text = " ".join(clean_args[1:]) if len(clean_args) > 1 else None
 
