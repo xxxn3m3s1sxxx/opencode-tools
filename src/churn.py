@@ -103,35 +103,65 @@ def main() -> int:
     since = ""
     min_commits = 2
 
+    def _usage_error(msg: str) -> int:
+        if use_json:
+            print(json.dumps({"error": msg}))
+        else:
+            print(msg, file=sys.stderr)
+            print(__doc__.strip(), file=sys.stderr)
+        return 2
+
     i = 0
     while i < len(args):
         a = args[i]
-        if a.startswith("--root="):
+        if a == "--json":
+            pass
+        elif a.startswith("--root="):
             root = a.split("=", 1)[1]
-        elif a == "--root" and i + 1 < len(args):
+        elif a == "--root":
+            if i + 1 >= len(args):
+                return _usage_error("Missing value for --root")
             root = args[i + 1]
             i += 1
-        elif a.startswith("-n"):
-            val = a[2:] or (args[i + 1] if i + 1 < len(args) else "20")
+        elif a == "-n":
+            if i + 1 >= len(args):
+                return _usage_error("Missing value for -n")
+            try:
+                top_n = int(args[i + 1])
+            except ValueError:
+                return _usage_error(f"Invalid value for -n: {args[i + 1]!r}")
+            i += 1
+        elif a.startswith("-n") and a != "-n":
+            val = a[2:]
             try:
                 top_n = int(val)
             except ValueError:
-                pass
-            if not a[2:]:
-                i += 1
-        elif a.startswith("--since"):
-            val = a.split("=", 1)[1] if "=" in a else (args[i + 1] if i + 1 < len(args) else "")
-            since = val
-            if "=" not in a:
-                i += 1
-        elif a.startswith("--min-commits"):
-            val = a.split("=", 1)[1] if "=" in a else (args[i + 1] if i + 1 < len(args) else "2")
+                return _usage_error(f"Invalid value for -n: {val!r}")
+        elif a == "--since":
+            if i + 1 >= len(args):
+                return _usage_error("Missing value for --since")
+            since = args[i + 1]
+            i += 1
+        elif a.startswith("--since="):
+            since = a.split("=", 1)[1]
+        elif a == "--min-commits":
+            if i + 1 >= len(args):
+                return _usage_error("Missing value for --min-commits")
+            try:
+                min_commits = int(args[i + 1])
+            except ValueError:
+                return _usage_error(f"Invalid value for --min-commits: {args[i + 1]!r}")
+            i += 1
+        elif a.startswith("--min-commits="):
+            val = a.split("=", 1)[1]
             try:
                 min_commits = int(val)
             except ValueError:
-                pass
-            if "=" not in a:
-                i += 1
+                return _usage_error(f"Invalid value for --min-commits: {val!r}")
+        elif a.startswith("-"):
+            return _usage_error(f"Unknown argument: {a}")
+        else:
+            return _usage_error(f"Unexpected argument: {a}")
         i += 1
 
     if not os.path.isdir(root):

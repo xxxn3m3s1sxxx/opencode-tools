@@ -45,6 +45,18 @@ class TestChurnCLI(unittest.TestCase):
         self.assertIn("Directory not found", data.get("error", ""))
         self.assertEqual(missing, data.get("root"))
 
+    def test_unknown_arg_returns_nonzero_usage(self):
+        r = _run("--bogus")
+        self.assertNotEqual(0, r.returncode)
+        out = (r.stdout + r.stderr).lower()
+        self.assertIn("usage", out)
+
+    def test_invalid_numeric_arg_returns_nonzero_usage(self):
+        r = _run("-n", "abc")
+        self.assertNotEqual(0, r.returncode)
+        out = (r.stdout + r.stderr).lower()
+        self.assertTrue("usage" in out or "invalid" in out)
+
 
 if __name__ == "__main__":
     unittest.main()
