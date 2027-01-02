@@ -47,6 +47,29 @@ class TestHealthCLI(unittest.TestCase):
         self.assertIn("Directory not found", r.stderr)
         self.assertNotIn("Traceback", r.stderr)
 
+    def test_unknown_arg_returns_nonzero_usage(self):
+        r = _run("--quick", "--bogus")
+        self.assertNotEqual(0, r.returncode)
+        out = (r.stdout + r.stderr).lower()
+        self.assertTrue("usage" in out or "unknown" in out or "invalid" in out)
+
+    def test_missing_root_value_returns_nonzero_usage(self):
+        r = _run("--quick", "--root")
+        self.assertNotEqual(0, r.returncode)
+        out = (r.stdout + r.stderr).lower()
+        self.assertTrue("usage" in out or "missing" in out or "root" in out)
+        self.assertNotIn("traceback", out)
+
+    def test_quick_flag_still_runs(self):
+        r = _run("--quick", "--root", BASE_DIR)
+        self.assertEqual(0, r.returncode, msg=r.stderr[-500:])
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_root_with_value_still_runs(self):
+        r = _run("--quick", "--root", SRC_DIR)
+        self.assertEqual(0, r.returncode, msg=r.stderr[-500:])
+        self.assertNotIn("Traceback", r.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
